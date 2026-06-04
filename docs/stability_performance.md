@@ -87,4 +87,4 @@ luac -p xray.koplugin/*.lua xray.koplugin/prompts/*.lua
 git diff --check
 ```
 
-The smoke suite covers JSON recovery, PDF auto-skip, safe document API wrappers, lightweight diagnostics, scan caps, and stale job-state recovery.
+The smoke suite covers JSON recovery, PDF auto-skip, safe document API wrappers, lightweight diagnostics, scan caps, stale job-state recovery, and basic PO string quoting.

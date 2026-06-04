@@ -23,7 +23,7 @@ function XRayPlugin:init()
     
     self:onDispatcherRegisterActions()
     
-    logger.info("XRayPlugin v1.0.0: Initialized with language:", self.loc:getLanguage())
+    logger.info("XRayPlugin v2.0.0: Initialized with language:", self.loc:getLanguage())
 end
 
 function XRayPlugin:onReaderReady()

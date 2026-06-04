@@ -330,4 +330,55 @@ assert_true(jm:isStateResumable(), "stale running sidecar state should be resuma
 jm:clearRequestDiagnostics(true)
 assert_true(jm.state.status_code == nil and jm.state.last_error_code == nil, "request diagnostics should clear before resumed scans")
 
+local function assert_po_string_lines(path)
+    local file = assert(io.open(path, "r"))
+    local line_no = 0
+    for line in file:lines() do
+        line_no = line_no + 1
+        local content = line:match("^%s*msgid%s+(.*)$")
+            or line:match("^%s*msgstr%s+(.*)$")
+            or line:match("^%s*(\".*)$")
+        if content then
+            assert_true(content:sub(1, 1) == '"' and content:sub(-1) == '"',
+                path .. ":" .. line_no .. " has malformed PO string")
+            local body = content:sub(2, -2)
+            local pos = 1
+            while true do
+                local special_pos = body:find('[\\"]', pos)
+                if not special_pos then break end
+                local special = body:sub(special_pos, special_pos)
+                local backslashes = 0
+                local cursor = special_pos - 1
+                while cursor >= 1 and body:sub(cursor, cursor) == "\\" do
+                    backslashes = backslashes + 1
+                    cursor = cursor - 1
+                end
+                if special == '"' then
+                    assert_true(backslashes % 2 == 1,
+                        path .. ":" .. line_no .. " has an unescaped quote")
+                elseif backslashes % 2 == 0 then
+                    local escape = body:sub(special_pos + 1, special_pos + 1)
+                    assert_true(escape == "n" or escape == "r" or escape == "t"
+                            or escape == '"' or escape == "\\",
+                        path .. ":" .. line_no .. " has an invalid escape")
+                end
+                pos = special_pos + 1
+            end
+        end
+    end
+    file:close()
+end
+
+local po_files = {
+    "translations/en.po",
+    "xray.koplugin/languages/en.po",
+    "xray.koplugin/languages/es.po",
+    "xray.koplugin/languages/pt_br.po",
+    "xray.koplugin/languages/tr.po",
+    "xray.koplugin/languages/zh.po",
+}
+for _, path in ipairs(po_files) do
+    assert_po_string_lines(path)
+end
+
 print("smoke_ai_stability: ok")

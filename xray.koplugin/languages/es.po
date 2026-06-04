@@ -157,7 +157,7 @@ msgid "checking_cache"
 msgstr "¡Cargado desde la caché!"
 
 msgid "cache_verify"
-msgstr "Ya existen datos para este libro.\nSi deseas volver a obtenerlos, primero debes borrar el caché.\n\Ruta: Menú → X-Ray → Borrar caché"
+msgstr "Ya existen datos para este libro.\nSi deseas volver a obtenerlos, primero debes borrar el caché.\n\nRuta: Menú → X-Ray → Borrar caché"
 
 msgid "cache_saved"
 msgstr "¡Guardado en la caché!"
@@ -392,7 +392,7 @@ msgid "gemini_key_hint"
 msgstr "Clave API"
 
 msgid "gemini_key_desc"
-msgstr "Clave gratuita:\nhttps://makersuite.google.com/app/apikey\n\nO edita config.lua:\ngemini_api_key = "AIzaSy...""
+msgstr "Clave gratuita:\nhttps://makersuite.google.com/app/apikey\n\nO edita config.lua:\ngemini_api_key = \"AIzaSy...\""
 
 msgid "testing_key"
 msgstr "Comprobando clave API..."
@@ -410,7 +410,7 @@ msgid "chatgpt_key_hint"
 msgstr "sk-..."
 
 msgid "chatgpt_key_desc"
-msgstr "Clave de API:\nhttps://platform.openai.com/api-keys\n\nOu edita config.lua:\nchatgpt_api_key = "sk-...""
+msgstr "Clave de API:\nhttps://platform.openai.com/api-keys\n\nOu edita config.lua:\nchatgpt_api_key = \"sk-...\""
 
 msgid "chatgpt_key_saved"
 msgstr "¡Clave API de ChatGPT guardada!"

@@ -289,18 +289,18 @@ msgstr "AI'dan veri çekilemedi!\n\nSebep olabilir:\n• API key hatalı\n• İ
 
 msgid "ai_fetch_complete"
 msgstr ""
-"✅ %s'den başarıyla çekildi!\n"      ← provider_name
+"✅ %s'den başarıyla çekildi!\n"
 "\n"
-"%s\n"                                 ← book_title
-"Yazar: %s\n"                          ← author
+"%s\n"
+"Yazar: %s\n"
 "\n"
-"%d karakter\n"                        ← #characters
-"%d mekan\n"                           ← #locations
-"%d tema\n"                            ← #themes
-"%d olay\n"                            ← #timeline
-"%d tarihi kişilik\n"                  ← #historical_figures
+"%d karakter\n"
+"%d mekan\n"
+"%d tema\n"
+"%d olay\n"
+"%d tarihi kişilik\n"
 "\n"
-"%s"                                   ← cache_msg
+"%s"
 
 # ==============================
 # X-RAY MODE & SEARCH

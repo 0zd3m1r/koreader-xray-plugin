@@ -362,7 +362,7 @@ msgid "gemini_key_hint"
 msgstr "Chave da API"
 
 msgid "gemini_key_desc"
-msgstr "Chave gratuita:\nhttps://makersuite.google.com/app/apikey\n\nOu edite config.lua:\ngemini_api_key = "AIzaSy...""
+msgstr "Chave gratuita:\nhttps://makersuite.google.com/app/apikey\n\nOu edite config.lua:\ngemini_api_key = \"AIzaSy...\""
 
 msgid "testing_key"
 msgstr "Testando chave da API..."
@@ -380,7 +380,7 @@ msgid "chatgpt_key_hint"
 msgstr "sk-..."
 
 msgid "chatgpt_key_desc"
-msgstr "Chave de API:\nhttps://platform.openai.com/api-keys\n\nOu edite config.lua:\nchatgpt_api_key = "sk-...""
+msgstr "Chave de API:\nhttps://platform.openai.com/api-keys\n\nOu edite config.lua:\nchatgpt_api_key = \"sk-...\""
 
 msgid "chatgpt_key_saved"
 msgstr "Chave da API ChatGPT salva!"

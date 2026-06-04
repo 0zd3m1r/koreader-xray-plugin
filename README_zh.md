@@ -99,7 +99,7 @@ cp -r xray.koplugin ~/.config/koreader/plugins/
 ### 4. 获取首本书籍数据
 
 1. 进入 **菜单 → X-Ray → 获取 AI 数据 (Fetch AI Data)**
-2. 分析会作为后台任务启动
+2. 默认分析是基于书名和作者的轻量 metadata 种子
 3. 可以继续阅读，也可以进入 **菜单 → X-Ray → 后台 AI 任务** 查看状态、Prompt 预览、诊断、恢复或取消
 4. 完成！所有数据现已离线缓存 ✨
 

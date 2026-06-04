@@ -107,7 +107,7 @@ cp -r xray.koplugin ~/.config/koreader/plugins/
 
 ### 4. Fetch Your First Book
 
-1. Go to **Menu → X-Ray → Fetch AI Data** (veya "AI ile Bilgi Çek")
+1. Go to **Menu → X-Ray → Fetch AI Data**
 2. The default analysis is a light metadata seed based on title and author
 3. Continue reading or open **Menu → X-Ray → Background AI job** to view status, prompt preview, diagnostics, resume, or cancel
 4. Done! All data is now cached offline ✨
