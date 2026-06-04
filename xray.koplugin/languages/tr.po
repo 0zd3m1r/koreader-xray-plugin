@@ -289,18 +289,18 @@ msgstr "AI'dan veri çekilemedi!\n\nSebep olabilir:\n• API key hatalı\n• İ
 
 msgid "ai_fetch_complete"
 msgstr ""
-"✅ %s'den başarıyla çekildi!\n"      ← provider_name
+"✅ %s'den başarıyla çekildi!\n"
 "\n"
-"%s\n"                                 ← book_title
-"Yazar: %s\n"                          ← author
+"%s\n"
+"Yazar: %s\n"
 "\n"
-"%d karakter\n"                        ← #characters
-"%d mekan\n"                           ← #locations
-"%d tema\n"                            ← #themes
-"%d olay\n"                            ← #timeline
-"%d tarihi kişilik\n"                  ← #historical_figures
+"%d karakter\n"
+"%d mekan\n"
+"%d tema\n"
+"%d olay\n"
+"%d tarihi kişilik\n"
 "\n"
-"%s"                                   ← cache_msg
+"%s"
 
 # ==============================
 # X-RAY MODE & SEARCH
@@ -798,3 +798,338 @@ msgstr "🔒 Spoiler'sız Mod: %%%d"
 
 msgid "full_book_mode_active"
 msgstr "📖 Tam Kitap Modu"
+
+# ==============================
+# OPENAI COMPATIBLE ENDPOINT
+# ==============================
+
+msgid "menu_openai_endpoint"
+msgstr "OpenAI Uyumlu Endpoint"
+
+msgid "openai_endpoint_title"
+msgstr "OpenAI Uyumlu Endpoint"
+
+msgid "openai_endpoint_hint"
+msgstr "https://host/v1/chat/completions"
+
+msgid "openai_endpoint_desc"
+msgstr "Özel bir OpenAI uyumlu endpoint ayarlayın.\nSadece base URL girerseniz /chat/completions otomatik eklenir."
+
+msgid "openai_endpoint_saved"
+msgstr "OpenAI uyumlu endpoint kaydedildi"
+
+# ==============================
+# AI BACKGROUND AND CONTEXT
+# ==============================
+
+msgid "menu_enrich_nearby_context"
+msgstr "Yakındaki bağlamla karakterleri geliştir"
+
+msgid "menu_advanced_scan"
+msgstr "Gelişmiş metin taraması"
+
+msgid "menu_background_job"
+msgstr "Arka plan AI görevi"
+
+msgid "background_job_started"
+msgstr "AI analizi başladı. Ağ istekleri sırasında okuyucu kısa süre duraklayabilir."
+
+msgid "background_job_done"
+msgstr "AI analizi tamamlandı. X-Ray verisi hazır."
+
+msgid "background_job_failed"
+msgstr "AI analizi başarısız oldu."
+
+msgid "background_job_retry"
+msgstr "Son görevi yeniden dene"
+
+msgid "background_job_fallback_metadata"
+msgstr "Hafif tohum olarak yeniden dene"
+
+msgid "background_job_cancel"
+msgstr "Geçerli görevi iptal et"
+
+msgid "background_job_cancelled"
+msgstr "AI analizi iptal edildi."
+
+msgid "background_job_cancel_requested"
+msgstr "İptal istendi. Geçerli ağ isteği önce tamamlanabilir."
+
+msgid "background_job_resume"
+msgstr "Görevi sürdür"
+
+msgid "background_job_none"
+msgstr "Arka plan görevi yok."
+
+msgid "background_job_view_prompt"
+msgstr "Prompt'u görüntüle"
+
+msgid "background_job_prompt_not_ready"
+msgstr "Prompt henüz hazır değil. Tarama başlayıp AI isteği oluşturulunca görünecek."
+
+msgid "text_extraction_diagnostics"
+msgstr "Metin çıkarma tanılama"
+
+msgid "menu_auto_metadata"
+msgstr "Kitap açılırken otomatik X-Ray başlangıcı"
+
+msgid "auto_metadata_silent"
+msgstr "Açık, sessiz"
+
+msgid "auto_metadata_visible"
+msgstr "Açık, bildirim göster"
+
+msgid "auto_metadata_disabled"
+msgstr "Kapalı"
+
+msgid "auto_metadata_saved"
+msgstr "Otomatik X-Ray başlangıç ayarı kaydedildi"
+
+msgid "menu_context_char_limit"
+msgstr "Yakın bağlam uzunluğu"
+
+msgid "context_char_limit_desc"
+msgstr "Geçerli konumdan karakterleri geliştirirken AI'ye gönderilecek yakın okuma bağlamı karakter sayısı. Varsayılan: 500."
+
+msgid "context_char_limit_saved"
+msgstr "Yakın bağlam uzunluğu kaydedildi: %d"
+
+# ==============================
+# AI Q&A
+# ==============================
+
+msgid "menu_ai_qa"
+msgstr "AI Soru-Cevap"
+
+msgid "ai_qa_title"
+msgstr "AI'ye sor"
+
+msgid "ai_qa_hint"
+msgstr "Bu kitap veya seçili metin hakkında sor"
+
+msgid "ai_qa_selected_text_desc"
+msgstr "Seçili metin:\n%s"
+
+msgid "ai_qa_waiting"
+msgstr "%s yanıtlıyor...\n\nModel: %s\n\nLütfen bekleyin."
+
+msgid "ai_qa_answer_title"
+msgstr "AI Yanıtı"
+
+msgid "ai_qa_no_question"
+msgstr "Lütfen bir soru girin."
+
+msgid "ai_qa_no_api_key"
+msgstr "AI API anahtarı ayarlı değil.\n\nMenü → X-Ray → AI Ayarları bölümünden ayarlayın."
+
+msgid "ai_qa_failed"
+msgstr "AI Soru-Cevap başarısız oldu."
+
+msgid "ai_qa_default_selected_question"
+msgstr "Seçili metni bu kitabın bağlamında açıkla."
+
+# ==============================
+# OPENAI-COMPATIBLE PROVIDERS
+# ==============================
+
+msgid "menu_openai_model"
+msgstr "OpenAI uyumlu model"
+
+msgid "openai_model_title"
+msgstr "OpenAI uyumlu model"
+
+msgid "openai_model_hint"
+msgstr "Model adı"
+
+msgid "openai_model_desc"
+msgstr "OpenAI uyumlu sunucunuzun sunduğu tam model adını kullanın."
+
+msgid "openai_model_saved"
+msgstr "OpenAI uyumlu model kaydedildi"
+
+msgid "menu_openai_thinking"
+msgstr "Thinking modu"
+
+msgid "openai_thinking_title"
+msgstr "Thinking modu"
+
+msgid "openai_thinking_omit"
+msgstr "Parametreyi gönderme"
+
+msgid "openai_thinking_on"
+msgstr "Etkin"
+
+msgid "openai_thinking_off"
+msgstr "Devre dışı"
+
+msgid "openai_thinking_omitted"
+msgstr "Thinking parametresi gönderilmeyecek"
+
+msgid "openai_thinking_enabled"
+msgstr "Thinking modu etkin"
+
+msgid "openai_thinking_disabled"
+msgstr "Thinking modu devre dışı"
+
+msgid "menu_openai_effort"
+msgstr "Thinking çabası"
+
+msgid "openai_effort_title"
+msgstr "Thinking çabası"
+
+msgid "openai_effort_saved"
+msgstr "Thinking çabası kaydedildi: %s"
+
+msgid "provider_selected"
+msgstr "%s seçildi"
+
+msgid "gemini_model_saved"
+msgstr "Gemini modeli kaydedildi"
+
+msgid "gemini_custom_model"
+msgstr "Özel Gemini modeli"
+
+msgid "menu_custom_providers"
+msgstr "Özel provider'lar"
+
+msgid "custom_provider_add"
+msgstr "Özel provider ekle"
+
+msgid "custom_provider_edit"
+msgstr "Provider'ı düzenle"
+
+msgid "custom_provider_saved"
+msgstr "Provider kaydedildi"
+
+msgid "custom_provider_deleted"
+msgstr "Provider silindi"
+
+msgid "custom_provider_editor_desc"
+msgstr "Alanları | ile ayırın: Ad|Endpoint|Model|APIKey|thinking(omit/enabled/disabled)|effort(high/max)"
+
+msgid "analysis_mode_title"
+msgstr "AI analiz modu"
+
+msgid "analysis_mode_metadata"
+msgstr "Hafif mod (sadece başlık)"
+
+msgid "analysis_mode_local_candidates"
+msgstr "Yerel aday geliştirme"
+
+msgid "analysis_mode_chunked"
+msgstr "Parçalı metin geliştirme"
+
+# ==============================
+# AI Q&A FOLLOW-UP AND CHARACTER MERGE
+# ==============================
+
+msgid "menu_gemini_settings"
+msgstr "Gemini ayarlari"
+
+msgid "menu_chatgpt_settings"
+msgstr "ChatGPT ayarlari"
+
+msgid "menu_chatgpt_model"
+msgstr "ChatGPT modeli"
+
+msgid "chatgpt_model_title"
+msgstr "ChatGPT modeli"
+
+msgid "chatgpt_model_hint"
+msgstr "Model adi"
+
+msgid "chatgpt_model_desc"
+msgstr "Resmi OpenAI model adi."
+
+msgid "chatgpt_model_saved"
+msgstr "ChatGPT modeli kaydedildi"
+
+msgid "menu_openai_compatible_settings"
+msgstr "OpenAI uyumlu ayarlar"
+
+msgid "menu_openai_compatible_key"
+msgstr "OpenAI uyumlu API anahtari"
+
+msgid "openai_compatible_key_title"
+msgstr "OpenAI uyumlu API anahtari"
+
+msgid "openai_compatible_key_hint"
+msgstr "sk-..."
+
+msgid "openai_compatible_key_desc"
+msgstr "Yapilandirilmis OpenAI uyumlu endpoint icin API anahtari."
+
+msgid "openai_compatible_key_saved"
+msgstr "OpenAI uyumlu API anahtari kaydedildi"
+
+msgid "menu_ai_qa_result"
+msgstr "Son AI yaniti"
+
+msgid "ai_qa_no_answer"
+msgstr "Henuz kullanilabilir bir AI yaniti yok."
+
+msgid "ai_qa_actions_title"
+msgstr "AI yaniti hazir"
+
+msgid "ai_qa_view_answer"
+msgstr "Yaniti gor"
+
+msgid "ai_qa_follow_up"
+msgstr "Takip sorusu"
+
+msgid "ai_qa_follow_up_hint"
+msgstr "Takip sorusu sorun"
+
+msgid "ai_qa_add_character"
+msgstr "Karakterlere ekle"
+
+msgid "ai_job_started"
+msgstr "AI gorevi basladi: %s / %s"
+
+msgid "ai_job_running"
+msgstr "AI gorevi zaten calisiyor."
+
+msgid "ai_job_start_failed"
+msgstr "AI gorevi baslatilamadi."
+
+msgid "ai_job_result_ready"
+msgstr "AI sonucu hazir."
+
+msgid "ai_job_cancel"
+msgstr "AI gorevini iptal et"
+
+msgid "ai_job_cancelled"
+msgstr "AI gorevi iptal edildi."
+
+msgid "ai_character_extract_failed"
+msgstr "Karakter JSON cikarilamadi."
+
+msgid "ai_character_confirm_title"
+msgstr "Karakter eklensin mi?"
+
+msgid "ai_character_conflict_with"
+msgstr "Mevcut karakterle olasi cakisma: %s"
+
+msgid "ai_character_merge_empty"
+msgstr "Bos alanlari birlestir"
+
+msgid "ai_character_overwrite_fields"
+msgstr "Secili alanlarin uzerine yaz"
+
+msgid "ai_character_add_new"
+msgstr "Yeni karakter olarak ekle"
+
+msgid "ai_character_saved"
+msgstr "Karakter kaydedildi"
+
+msgid "aliases"
+msgstr "Takma adlar"
+
+msgid "evidence"
+msgstr "Kanit"
+
+msgid "confidence"
+msgstr "Guven"
+
+msgid "close"
+msgstr "Kapat"

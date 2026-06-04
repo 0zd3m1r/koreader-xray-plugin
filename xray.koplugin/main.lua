@@ -23,12 +23,17 @@ function XRayPlugin:init()
     
     self:onDispatcherRegisterActions()
     
-    logger.info("XRayPlugin v1.0.0: Initialized with language:", self.loc:getLanguage())
+    logger.info("XRayPlugin v2.0.0: Initialized with language:", self.loc:getLanguage())
 end
 
 function XRayPlugin:onReaderReady()
     -- Auto-load cache when book is opened
-    self:autoLoadCache()
+    local has_cache = self:autoLoadCache()
+    self:loadBackgroundJob()
+    if not has_cache then
+        self:maybeStartInitialMetadataJob()
+    end
+    self:registerAIQuestionHighlightAction()
 end
 
 function XRayPlugin:onDispatcherRegisterActions()
@@ -90,7 +95,15 @@ function XRayPlugin:onDispatcherRegisterActions()
         event = "ShowXRayLocations",
         title = self.loc:t("menu_locations") or "Locations",
         general = true,
-    }) 
+    })
+
+    -- X-Ray AI Q&A action
+    Dispatcher:registerAction("xray_ai_qa", {
+        category = "none",
+        event = "ShowXRayAIQuestion",
+        title = self.loc:t("menu_ai_qa") or "AI Q&A",
+        general = true,
+    })
 end
 
 -- Event handlers for Dispatcher actions
@@ -131,6 +144,11 @@ end
 
 function XRayPlugin:onShowXRayLocations()
     self:showLocations()
+    return true
+end
+
+function XRayPlugin:onShowXRayAIQuestion()
+    self:showAIQuestionDialog()
     return true
 end
 
@@ -180,9 +198,357 @@ function XRayPlugin:autoLoadCache()
                    "🎨 " .. #self.themes .. " " .. self.loc:t("themes_loaded"),
             timeout = 3,
         })
+        return true
     else
         logger.info("XRayPlugin: No cache found for auto-load")
     end
+    return false
+end
+
+function XRayPlugin:applyBookData(book_data)
+    self.book_data = book_data
+    self.book_title = book_data.book_title
+    self.author = book_data.author
+    self.author_bio = book_data.author_bio
+    self.author_birth = book_data.author_birth
+    self.author_death = book_data.author_death
+    self.summary = book_data.summary
+    self.characters = book_data.characters or {}
+    self.themes = book_data.themes or {}
+    self.locations = book_data.locations or {}
+    self.timeline = book_data.timeline or {}
+    self.historical_figures = book_data.historical_figures or {}
+    self.author_info = {
+        name = book_data.author,
+        description = book_data.author_bio,
+        birthDate = book_data.author_birth,
+        deathDate = book_data.author_death,
+    }
+    if #self.characters > 0 then
+        self.xray_mode_enabled = true
+    end
+end
+
+function XRayPlugin:getJobManager()
+    if not self.job_manager then
+        local JobManager = require("jobmanager")
+        self.job_manager = JobManager:new()
+    end
+    return self.job_manager
+end
+
+function XRayPlugin:getCurrentBookPath()
+    return self.ui and self.ui.document and self.ui.document.file or nil
+end
+
+function XRayPlugin:isCurrentBook(book_path)
+    return book_path and self:getCurrentBookPath() == book_path
+end
+
+function XRayPlugin:formatAIError(default_key, error_code, error_msg)
+    if error_code == "error_no_api_key" then
+        return self.loc:t("ai_qa_no_api_key")
+    elseif error_code == "error_cancelled" then
+        return self.loc:t("ai_job_cancelled")
+    elseif error_msg and #tostring(error_msg) > 0 then
+        return tostring(error_msg)
+    end
+    return self.loc:t(default_key)
+end
+
+function XRayPlugin:getCompactCharactersForAI()
+    local compact = {}
+    for _, char in ipairs(self.characters or {}) do
+        if type(char) == "table" and char.name and #tostring(char.name) > 0 then
+            table.insert(compact, {
+                name = tostring(char.name),
+                aliases = type(char.aliases) == "table" and char.aliases or {},
+            })
+        end
+        if #compact >= 80 then
+            break
+        end
+    end
+    return compact
+end
+
+function XRayPlugin:saveCurrentXRayCache()
+    local book_path = self:getCurrentBookPath()
+    if not book_path then return false end
+    if not self.cache_manager then
+        local CacheManager = require("cachemanager")
+        self.cache_manager = CacheManager:new()
+    end
+    self.book_data = self.book_data or {}
+    self.book_data.characters = self.characters or {}
+    self.book_data.locations = self.locations or {}
+    self.book_data.themes = self.themes or {}
+    self.book_data.timeline = self.timeline or {}
+    self.book_data.historical_figures = self.historical_figures or {}
+    self.book_data.summary = self.summary or self.book_data.summary
+    if self.author_info then
+        self.book_data.author_info = self.author_info
+    end
+    return self.cache_manager:saveCache(book_path, self.book_data)
+end
+
+function XRayPlugin:getActiveAIJob(kind, book_path)
+    local jobs = self.ai_jobs or {}
+    local job = jobs[kind]
+    if job and job.book_path == book_path and job.status == "running" then
+        return job
+    end
+    return nil
+end
+
+function XRayPlugin:showAIJobRunning(kind)
+    local book_path = self:getCurrentBookPath()
+    local job = self:getActiveAIJob(kind, book_path)
+    local text = self.loc:t("ai_job_running")
+    if job and job.label then
+        text = text .. "\n\n" .. job.label
+    end
+    local ButtonDialog = require("ui/widget/buttondialog")
+    local dialog
+    dialog = ButtonDialog:new{
+        title = text,
+        buttons = {
+            {
+                {
+                    text = self.loc:t("ai_job_cancel"),
+                    callback = function()
+                        if job then job.cancelled = true end
+                        UIManager:close(dialog)
+                        UIManager:show(InfoMessage:new{
+                            text = self.loc:t("ai_job_cancelled"),
+                            timeout = 3,
+                        })
+                    end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("close"),
+                    callback = function()
+                        UIManager:close(dialog)
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(dialog)
+end
+
+function XRayPlugin:startSimpleAIJob(kind, book_path, label, started_text, task, on_complete)
+    self.ai_jobs = self.ai_jobs or {}
+    if self:getActiveAIJob(kind, book_path) then
+        return false, "already_running"
+    end
+
+    local job = {
+        kind = kind,
+        book_path = book_path,
+        label = label,
+        status = "running",
+        started_at = os.time(),
+        cancelled = false,
+    }
+    self.ai_jobs[kind] = job
+
+    UIManager:show(InfoMessage:new{
+        text = started_text or self.loc:t("ai_job_started"),
+        timeout = 3,
+    })
+
+    UIManager:scheduleIn(0.1, function()
+        local trap_ok, Trapper = pcall(require, "ui/trapper")
+        if trap_ok and Trapper and Trapper.wrap and Trapper.dismissableRunInSubprocess then
+            Trapper:wrap(function()
+                local completed, result = Trapper:dismissableRunInSubprocess(function()
+                    local success, data = pcall(task)
+                    if success then
+                        return data
+                    end
+                    return {
+                        ok = false,
+                        error_code = "error_exception",
+                        error_msg = tostring(data),
+                    }
+                end, true)
+
+                if job.cancelled then
+                    job.status = "cancelled"
+                    return
+                end
+                job.status = "done"
+
+                if completed == false then
+                    result = {
+                        ok = false,
+                        error_code = "error_cancelled",
+                        error_msg = self.loc:t("ai_job_cancelled"),
+                    }
+                end
+
+                if on_complete then
+                    on_complete(result)
+                end
+            end)
+            return
+        end
+
+        local ok, result = pcall(task)
+        if not ok then
+            result = {
+                ok = false,
+                error_code = "error_exception",
+                error_msg = tostring(result),
+            }
+        end
+        if job.cancelled then
+            job.status = "cancelled"
+            return
+        end
+        job.status = "done"
+        if on_complete then
+            on_complete(result)
+        end
+    end)
+
+    return true
+end
+function XRayPlugin:loadBackgroundJob()
+    local job_manager = self:getJobManager()
+    local book_path = self.ui and self.ui.document and self.ui.document.file
+    if not book_path then return end
+    local state = job_manager:loadState(book_path)
+    if state and state.status and state.status ~= "done" and state.status ~= "cancelled" then
+        logger.info("XRayPlugin: Found background job state:", state.status)
+    end
+end
+
+function XRayPlugin:shouldSkipAutoSeed(book_path, ui)
+    if type(book_path) == "string" and book_path:lower():match("%.pdf$") then
+        return true, "pdf"
+    end
+    local doc = ui and ui.document
+    if doc and type(doc.getProps) == "function" then
+        local ok, props = pcall(function() return doc:getProps() end)
+        if ok and type(props) == "table" then
+            local format = tostring(props.format or props.type or props.file_type or ""):lower()
+            if format == "pdf" or format:find("pdf", 1, true) then
+                return true, "pdf"
+            end
+        end
+    end
+    return false
+end
+
+function XRayPlugin:maybeStartInitialMetadataJob()
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local settings = self.ai_helper.settings or {}
+    if settings.auto_metadata_on_open == false then
+        return
+    end
+
+    local book_path = self.ui and self.ui.document and self.ui.document.file
+    if not book_path then return end
+    local skip, reason = self:shouldSkipAutoSeed(book_path, self.ui)
+    if skip then
+        logger.info("XRayPlugin: Initial metadata job skipped for", tostring(reason), "document:", book_path)
+        return
+    end
+
+    local job_manager = self:getJobManager()
+    local existing_job = job_manager:loadState(book_path)
+    if existing_job and existing_job.status and existing_job.status ~= "done" and existing_job.status ~= "cancelled" then
+        logger.info("XRayPlugin: Initial metadata job skipped; existing job:", existing_job.status)
+        return
+    end
+
+    local selected_provider = self.ai_provider or self.ai_helper.default_provider or "gemini"
+    local provider_config = self.ai_helper.providers[selected_provider]
+    if not provider_config or not provider_config.api_key or #provider_config.api_key == 0 then
+        logger.info("XRayPlugin: Initial metadata job skipped; provider has no API key")
+        return
+    end
+
+    local title, author = self:getBookTitleAndAuthor()
+
+    job_manager:start(self, {
+        book_path = book_path,
+        title = title,
+        author = author,
+        provider_id = selected_provider,
+        provider_name = provider_config.name or "AI",
+        model = provider_config.model or "",
+        kind = "auto_metadata",
+        provider_type = provider_config.type,
+        analysis_mode = "metadata",
+        reading_percent = 100,
+        initial_metadata = true,
+        silent = settings.auto_metadata_silent ~= false,
+    })
+end
+
+function XRayPlugin:clampText(text, max_len)
+    text = type(text) == "string" and text or tostring(text or "")
+    max_len = max_len or 120
+    text = text:gsub("%s+", " ")
+    if #text > max_len then
+        return text:sub(1, max_len) .. "..."
+    end
+    return text
+end
+
+function XRayPlugin:getSafeReadingPercent()
+    local _, total_pages, progress = self:getReadingProgress()
+    progress = tonumber(progress) or 100
+    if total_pages <= 0 or progress <= 0 then progress = 100 end
+    if progress < 1 then progress = 1 end
+    if progress > 100 then progress = 100 end
+    return progress
+end
+
+function XRayPlugin:getMenuPageBounds(total_count, page, page_size)
+    page_size = page_size or 80
+    total_count = tonumber(total_count) or 0
+    local total_pages = math.max(1, math.ceil(total_count / page_size))
+    page = tonumber(page) or 1
+    if page < 1 then page = 1 end
+    if page > total_pages then page = total_pages end
+    local start_index = ((page - 1) * page_size) + 1
+    local end_index = math.min(total_count, page * page_size)
+    return page, total_pages, start_index, end_index
+end
+
+function XRayPlugin:addPagingItems(items, total_count, page, total_pages, callback)
+    if total_pages <= 1 then return end
+    table.insert(items, { separator = true })
+    if page > 1 then
+        table.insert(items, {
+            text = "< " .. tostring(page - 1) .. "/" .. tostring(total_pages),
+            callback = function() callback(page - 1) end,
+        })
+    end
+    if page < total_pages then
+        table.insert(items, {
+            text = "> " .. tostring(page + 1) .. "/" .. tostring(total_pages),
+            callback = function() callback(page + 1) end,
+        })
+    end
+end
+
+function XRayPlugin:getPagedMenuTitle(title, total_count, page, total_pages)
+    if total_pages and total_pages > 1 then
+        return title .. " (" .. tostring(total_count) .. ") " .. tostring(page) .. "/" .. tostring(total_pages)
+    end
+    return title .. " (" .. tostring(total_count) .. ")"
 end
 
 function XRayPlugin:getMenuCounts()
@@ -382,6 +748,20 @@ function XRayPlugin:addToMainMenu(menu_items)
             },
             { separator = true },
             {
+                text = self.loc:t("menu_ai_qa"),
+                keep_menu_open = true,
+                callback = function()
+                    self:showAIQuestionDialog()
+                end,
+            },
+            {
+                text = self.loc:t("menu_ai_qa_result"),
+                keep_menu_open = true,
+                callback = function()
+                    self:showAIQuestionActions()
+                end,
+            },
+            {
                 text = self.loc:t("menu_fetch_ai"),
                 keep_menu_open = true,
                 callback = function()
@@ -389,29 +769,131 @@ function XRayPlugin:addToMainMenu(menu_items)
                 end,
             },
             {
+                text = self.loc:t("menu_enrich_nearby_context"),
+                keep_menu_open = true,
+                callback = function()
+                    self:enrichFromNearbyContext()
+                end,
+            },
+            {
+                text = self.loc:t("menu_advanced_scan"),
+                keep_menu_open = true,
+                callback = function()
+                    self:showAdvancedAnalysisMenu()
+                end,
+            },
+            {
+                text = self.loc:t("menu_background_job"),
+                keep_menu_open = true,
+                callback = function()
+                    self:showBackgroundJobStatus()
+                end,
+            },
+            {
                 text = self.loc:t("menu_ai_settings"),
                 keep_menu_open = true,
                 sub_item_table = {
                     {
-                        text = self.loc:t("menu_gemini_key"), 
+                        text = self.loc:t("menu_gemini_settings"),
                         keep_menu_open = true,
-                        callback = function()
-                            self:setGeminiAPIKey()
-                        end,
-                    },
-                    {
-                        text = self.loc:t("menu_gemini_model"), 
-                        keep_menu_open = true,
-                        callback = function()
-                            self:selectGeminiModel()
-                        end,
+                        sub_item_table = {
+                            {
+                                text = self.loc:t("menu_gemini_key"),
+                                keep_menu_open = true,
+                                callback = function()
+                                    self:setGeminiAPIKey()
+                                end,
+                            },
+                            {
+                                text = self.loc:t("menu_gemini_model"),
+                                keep_menu_open = true,
+                                callback = function()
+                                    self:selectGeminiModel()
+                                end,
+                            },
+                        },
                     },
                     { separator = true },
                     {
-                        text = self.loc:t("menu_chatgpt_key"), 
+                        text = self.loc:t("menu_chatgpt_settings"),
+                        keep_menu_open = true,
+                        sub_item_table = {
+                            {
+                                text = self.loc:t("menu_chatgpt_key"),
+                                keep_menu_open = true,
+                                callback = function()
+                                    self:setChatGPTAPIKey()
+                                end,
+                            },
+                            {
+                                text = self.loc:t("menu_chatgpt_model"),
+                                keep_menu_open = true,
+                                callback = function()
+                                    self:setProviderModelDialog("chatgpt", "chatgpt_model")
+                                end,
+                            },
+                        },
+                    },
+                    {
+                        text = self.loc:t("menu_openai_compatible_settings"),
+                        keep_menu_open = true,
+                        sub_item_table = {
+                            {
+                                text = self.loc:t("menu_openai_compatible_key"),
+                                keep_menu_open = true,
+                                callback = function()
+                                    self:setOpenAICompatibleAPIKey()
+                                end,
+                            },
+                            {
+                                text = self.loc:t("menu_openai_endpoint"),
+                                keep_menu_open = true,
+                                callback = function()
+                                    self:setOpenAICompatibleEndpoint()
+                                end,
+                            },
+                            {
+                                text = self.loc:t("menu_openai_model"),
+                                keep_menu_open = true,
+                                callback = function()
+                                    self:setOpenAICompatibleModel()
+                                end,
+                            },
+                            {
+                                text = self.loc:t("menu_openai_thinking"),
+                                keep_menu_open = true,
+                                callback = function()
+                                    self:selectOpenAIThinkingMode()
+                                end,
+                            },
+                            {
+                                text = self.loc:t("menu_openai_effort"),
+                                keep_menu_open = true,
+                                callback = function()
+                                    self:selectOpenAIReasoningEffort()
+                                end,
+                            },
+                        },
+                    },
+                    {
+                        text = self.loc:t("menu_custom_providers"),
                         keep_menu_open = true,
                         callback = function()
-                            self:setChatGPTAPIKey()
+                            self:showCustomProviderMenu()
+                        end,
+                    },
+                    {
+                        text = self.loc:t("menu_auto_metadata"),
+                        keep_menu_open = true,
+                        callback = function()
+                            self:toggleAutoMetadataOnOpen()
+                        end,
+                    },
+                    {
+                        text = self.loc:t("menu_context_char_limit"),
+                        keep_menu_open = true,
+                        callback = function()
+                            self:setContextCharLimit()
                         end,
                     },
                     { separator = true },
@@ -464,60 +946,69 @@ function XRayPlugin:showLanguageSelection()
     local ButtonDialog = require("ui/widget/buttondialog")
     local InfoMessage = require("ui/widget/infomessage")
     
-    local current_lang = "tr" -- Varsayılan
+    local current_lang = "tr"
     if self.loc then
         current_lang = self.loc:getLanguage()
     end
-    
+
     local function changeLang(lang_code, lang_name)
         UIManager:close(self.ldlg)
-        
-        if self.loc then 
-            self.loc:setLanguage(lang_code) 
+
+        if self.loc then
+            local save_success = self.loc:setLanguage(lang_code)
+            
+            if save_success then
+                UIManager:show(InfoMessage:new{
+                    text = "✅ " .. self.loc:t("language_changed") .. "\n\n" .. self.loc:t("please_restart"),
+                    timeout = 4 
+                })
+            else
+                UIManager:show(InfoMessage:new{
+                    text = "❌ Language save failed!\n\nPlease check:\n1. Storage is writable\n2. Have enough free space",
+                    timeout = 4 
+                })
+            end
         end
-        
-        UIManager:show(InfoMessage:new{
-            text = "✅" .. self.loc:t("language_changed") .. "\n\n" .. self.loc:t("please_restart"),
-            timeout = 4 
-        })
     end
     
     local buttons = {
         {
             {
-                -- Eğer mevcut dil 'tr' ise yanına tik koy
                 text = "Türkçe" .. (current_lang == "tr" and " ✓" or ""), 
                 callback = function() changeLang("tr", "Türkçe") end
             }
         },
         {
             {
-                -- Eğer mevcut dil 'en' ise yanına tik koy
                 text = "English" .. (current_lang == "en" and " ✓" or ""), 
                 callback = function() changeLang("en", "English") end
             }
         },
         {
             {
-                -- Eğer mevcut dil 'por' ise yanına tik koy
                 text = "Português" .. (current_lang == "pt_br" and " ✓" or ""), 
                 callback = function() changeLang("pt_br", "Português") end
             }
         },
         {
             {
-                -- Eğer mevcut dil 'por' ise yanına tik koy
                 text = "Español" .. (current_lang == "es" and " ✓" or ""), 
                 callback = function() changeLang("es", "Español") end
             }
         },
+        {
+            {
+                text = "简体中文" .. (current_lang == "zh" and " ✓" or ""),
+                callback = function() changeLang("zh", "简体中文") end
+            }
+        },
     }
     
-    self.ldlg = ButtonDialog:new{title = "Language / Dil", buttons = buttons}
+    self.ldlg = ButtonDialog:new{title = self.loc:t("language_title"), buttons = buttons}
     UIManager:show(self.ldlg)
 end
 
-function XRayPlugin:showCharacters()
+function XRayPlugin:showCharacters(page)
     if not self.characters or #self.characters == 0 then
         UIManager:show(InfoMessage:new{
             text = self.loc:t("no_character_data") or "No character data",
@@ -526,6 +1017,9 @@ function XRayPlugin:showCharacters()
         return
     end
     
+    local page_size = 60
+    page = page or 1
+    local current_page, total_pages, start_index, end_index = self:getMenuPageBounds(#self.characters, page, page_size)
     local items = {}
     
     -- Add search option
@@ -536,8 +1030,8 @@ function XRayPlugin:showCharacters()
         end
     })
     
-    -- Add characters
-    for i, char in ipairs(self.characters) do
+    for i = start_index, end_index do
+        local char = self.characters[i]
         -- CRITICAL: Ensure char and char.name exist
         if char and type(char) == "table" then
             local name = char.name
@@ -548,10 +1042,10 @@ function XRayPlugin:showCharacters()
             end
             
             local text = "│ " .. name
-            
+
             -- Add description if available
             if char.description and type(char.description) == "string" and #char.description > 0 then
-                text = text .. "\n   " .. char.description
+                text = text .. "\n   " .. self:clampText(char.description, 120)
             elseif char.gender or char.occupation then
                 local details = {}
                 if char.gender and type(char.gender) == "string" then 
@@ -581,9 +1075,11 @@ function XRayPlugin:showCharacters()
         end
     end
     
-    -- Ensure we have items to display
-    if #items <= 2 then
-        -- Only search and separator
+    self:addPagingItems(items, #self.characters, current_page, total_pages, function(next_page)
+        self:showCharacters(next_page)
+    end)
+
+    if #items <= 1 then
         UIManager:show(InfoMessage:new{
             text = self.loc:t("no_character_data") or "No valid character data",
             timeout = 3,
@@ -592,7 +1088,7 @@ function XRayPlugin:showCharacters()
     end
     
     local character_menu = Menu:new{
-        title = (self.loc:t("menu_characters") or "Characters") .. " (" .. #self.characters .. ")",
+        title = self:getPagedMenuTitle(self.loc:t("menu_characters") or "Characters", #self.characters, current_page, total_pages),
         item_table = items,
         is_borderless = true,
         is_popout = false,
@@ -659,21 +1155,50 @@ function XRayPlugin:selectGeminiModel()
         self.ai_helper:init()
     end
 
-    local current_model = "gemini-2.5-flash"
+    local current_model = "gemini-3.1-flash-lite"
     if self.ai_helper.providers and self.ai_helper.providers.gemini then
-        current_model = self.ai_helper.providers.gemini.model or "gemini-2.5-flash"
+        current_model = self.ai_helper.providers.gemini.model or "gemini-3.1-flash-lite"
     end
 
     local ButtonDialog = require("ui/widget/buttondialog")
     local buttons = {
         {
             {
+                text = "Gemini 3.1 Flash-Lite" .. (current_model == "gemini-3.1-flash-lite" and " ✓" or ""),
+                callback = function()
+                    self.ai_helper:setGeminiModel("gemini-3.1-flash-lite")
+                    UIManager:close(self.dlg)
+                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_saved"), timeout = 2})
+                end
+            }
+        },
+        {
+            {
+                text = "Gemini 3 Flash Preview" .. (current_model == "gemini-3-flash-preview" and " ✓" or ""),
+                callback = function()
+                    self.ai_helper:setGeminiModel("gemini-3-flash-preview")
+                    UIManager:close(self.dlg)
+                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_saved"), timeout = 2})
+                end
+            }
+        },
+        {
+            {
+                text = "Gemini 3.1 Pro Preview" .. (current_model == "gemini-3.1-pro-preview" and " ✓" or ""),
+                callback = function()
+                    self.ai_helper:setGeminiModel("gemini-3.1-pro-preview")
+                    UIManager:close(self.dlg)
+                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_saved"), timeout = 2})
+                end
+            }
+        },
+        {
+            {
                 text = "Gemini 2.5 Flash" .. (current_model == "gemini-2.5-flash" and " ✓" or ""),
                 callback = function()
                     self.ai_helper:setGeminiModel("gemini-2.5-flash")
                     UIManager:close(self.dlg)
-                    local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_flash_info"), timeout = 2})
+                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_saved"), timeout = 2})
                 end
             }
         },
@@ -683,19 +1208,16 @@ function XRayPlugin:selectGeminiModel()
                 callback = function()
                     self.ai_helper:setGeminiModel("gemini-2.5-pro")
                     UIManager:close(self.dlg)
-                    local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_pro_info"), timeout = 2})
+                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_saved"), timeout = 2})
                 end
             }
         },
         {
             {
-                text = "Gemini 3 Pro Preview" .. (current_model == "gemini-3-pro-preview" and " ✓" or ""),
+                text = self.loc:t("gemini_custom_model"),
                 callback = function()
-                    self.ai_helper:setGeminiModel("gemini-3-pro-preview")
                     UIManager:close(self.dlg)
-                    local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_3_pro_info"), timeout = 2})
+                    self:setCustomGeminiModel()
                 end
             }
         },
@@ -707,72 +1229,69 @@ function XRayPlugin:selectGeminiModel()
     UIManager:show(self.dlg)
 end
 
+function XRayPlugin:setCustomGeminiModel()
+    local InputDialog = require("ui/widget/inputdialog")
+    local current_model = self.ai_helper.providers.gemini.model or ""
+    local input_dialog
+    input_dialog = InputDialog:new{
+        title = self.loc:t("gemini_custom_model"),
+        input = current_model,
+        input_hint = "gemini-3.1-flash-lite",
+        buttons = {
+            {
+                {
+                    text = self.loc:t("cancel"),
+                    callback = function() UIManager:close(input_dialog) end,
+                },
+                {
+                    text = self.loc:t("save"),
+                    is_enter_default = true,
+                    callback = function()
+                        local model = input_dialog:getInputText()
+                        if model and #model > 0 then
+                            self.ai_helper:setGeminiModel(model)
+                            UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_saved"), timeout = 2})
+                        end
+                        UIManager:close(input_dialog)
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(input_dialog)
+    input_dialog:onShowKeyboard()
+end
+
 function XRayPlugin:fetchFromAI()
     logger.info("XRayPlugin: Fetching AI data")
-    
-    -- 1. WİRELESS KONTROL
-    local NetworkMgr = require("ui/network/manager")
-    
-    if not NetworkMgr:isOnline() then
-        logger.info("XRayPlugin: Network is offline, asking user...")
-        
-        local UIManager = require("ui/uimanager")
-        local ConfirmBox = require("ui/widget/confirmbox")
-        
-        UIManager:show(ConfirmBox:new{
-            text = self.loc:t("network_offline_prompt"),
-            ok_text = self.loc:t("turn_on_wifi"),
-            cancel_text = self.loc:t("cancel"),
-            ok_callback = function()
-                logger.info("XRayPlugin: User chose to turn on WiFi")
-                
-                -- WiFi'yi aç
-                NetworkMgr:turnOnWifi(function()
-                    logger.info("XRayPlugin: WiFi turned on, proceeding with fetch")
-                    -- WiFi açıldıktan sonra spoiler tercihini sor
-                    self:askSpoilerPreference()
-                end)
-            end,
-            cancel_callback = function()
-                logger.info("XRayPlugin: User cancelled WiFi activation")
-                local InfoMessage = require("ui/widget/infomessage")
-                UIManager:show(InfoMessage:new{
-                    text = self.loc:t("fetch_cancelled"),
-                    timeout = 3,
-                })
-            end,
-        })
-        return
+
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
     end
-    
-    -- WiFi zaten açıksa spoiler tercihini sor
+
+    -- Do not block on KOReader's NetworkMgr:isOnline(): it can be stale on
+    -- devices using local endpoints, proxies, or already-connected Wi-Fi.
+    -- Provider calls still report real transport/API errors later.
     self:askSpoilerPreference()
 end
 
 function XRayPlugin:askSpoilerPreference()
     logger.info("XRayPlugin: Asking spoiler preference")
-    
-    local UIManager = require("ui/uimanager")
-    local Menu = require("ui/widget/menu")
-    local Screen = require("device").screen
-    
-    -- Okuma yüzdesini hesapla
-    local current_page = self.ui:getCurrentPage()
-    local total_pages = self.ui.document:getPageCount()
-    local reading_percent = math.floor((current_page / total_pages) * 100)
-    
-    local spoiler_menu = Menu:new{
+
+    local reading_percent = self:getSafeReadingPercent()
+
+    local spoiler_menu
+    spoiler_menu = Menu:new{
         title = self.loc:t("spoiler_preference_title"),
         item_table = {
             {
-                text = string.format(
-                    self.loc:t("spoiler_free_option"),
-                    reading_percent
-                ),
+                text = string.format(self.loc:t("spoiler_free_option"), reading_percent),
                 callback = function()
                     logger.info("XRayPlugin: User chose spoiler-free mode")
                     UIManager:close(spoiler_menu)
-                    self:continueWithFetch(reading_percent)
+                    self:askAnalysisModePreference(reading_percent)
                 end,
             },
             {
@@ -780,7 +1299,7 @@ function XRayPlugin:askSpoilerPreference()
                 callback = function()
                     logger.info("XRayPlugin: User chose full book mode")
                     UIManager:close(spoiler_menu)
-                    self:continueWithFetch(100)
+                    self:askAnalysisModePreference(100)
                 end,
             },
             {
@@ -788,7 +1307,6 @@ function XRayPlugin:askSpoilerPreference()
                 callback = function()
                     logger.info("XRayPlugin: User cancelled fetch")
                     UIManager:close(spoiler_menu)
-                    local InfoMessage = require("ui/widget/infomessage")
                     UIManager:show(InfoMessage:new{
                         text = self.loc:t("fetch_cancelled"),
                         timeout = 3,
@@ -802,11 +1320,16 @@ function XRayPlugin:askSpoilerPreference()
         width = Screen:getWidth(),
         height = Screen:getHeight(),
     }
-    
+
     UIManager:show(spoiler_menu)
 end
 
-function XRayPlugin:continueWithFetch(reading_percent)
+function XRayPlugin:askAnalysisModePreference(reading_percent)
+    logger.info("XRayPlugin: Asking AI analysis mode")
+    self:continueWithFetch(reading_percent or 100, "metadata")
+end
+
+function XRayPlugin:continueWithFetch(reading_percent, analysis_mode)
     logger.info("XRayPlugin: Continuing with fetch process (reading_percent:", reading_percent, ")")
     
     -- 1. Cache Manager Başlat (Kontrol için gerekli)
@@ -820,14 +1343,16 @@ function XRayPlugin:continueWithFetch(reading_percent)
     local cache_path = self.cache_manager:getCachePath(book_path)
     local lfs = require("libs/libkoreader-lfs")
     
-    -- Eğer cache dosyası varsa, işlemi durdur ve uyarı ver
+    local existing_data = nil
     if cache_path and lfs.attributes(cache_path) then
-        local InfoMessage = require("ui/widget/infomessage")
-        UIManager:show(InfoMessage:new{
-            text = self.loc:t("cache_verify"),
-            timeout = 6,
-        })
-        return 
+        existing_data = self.cache_manager:loadCache(book_path)
+        if analysis_mode == "metadata" then
+            UIManager:show(InfoMessage:new{
+                text = self.loc:t("cache_verify"),
+                timeout = 6,
+            })
+            return
+        end
     end
 
     -- 3. AI Helper Başlat (Eğer cache yoksa devam et)
@@ -838,122 +1363,295 @@ function XRayPlugin:continueWithFetch(reading_percent)
     end
     
     -- Seçili provider'ı al (varsayılan: gemini)
-    local selected_provider = self.ai_provider or self.ai_helper.default_provider or "gemini"
-    local provider_config = self.ai_helper.providers[selected_provider]
-    
-    local title = self.ui.document:getProps().title or "Unknown"
-    local author = self.ui.document:getProps().authors or ""
-    
+    local selected_provider, provider_config = self:getSelectedAIProvider()
+    if not provider_config or not provider_config.api_key or #provider_config.api_key == 0 then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("no_api_key"),
+            timeout = 4,
+        })
+        return
+    end
+
+    local title, author = self:getBookTitleAndAuthor()
+
     -- Model adını seçili provider'a göre al
     local current_model = self.loc:t("unknown_model")
     if provider_config and provider_config.model then
         current_model = provider_config.model
     end
-    
+
     -- Provider adını al
     local provider_name = provider_config and provider_config.name or "AI"
     
-    -- Spoiler durumunu hazırla
-    local spoiler_status = reading_percent < 100 and 
-        string.format(self.loc:t("spoiler_free_mode"), reading_percent) or 
-        self.loc:t("full_book_mode_active")
-    
-    -- 4. Bekleme Mesajı Göster
-    local InfoMessage = require("ui/widget/infomessage")
-    local wait_msg = InfoMessage:new{
-        text = string.format(
-            self.loc:t("fetching_ai") ..
-            self.loc:t("fetching_model") .. "%s\n" ..
-            self.loc:t("book_title") .. "%s\n" ..
-            "%s\n\n" ..
-            self.loc:t("fetching_wait") ..
-            self.loc:t("dont_touch"), 
-            current_model,
-            title,
-            spoiler_status
-        ),
-        timeout = 60,
-    }
-    UIManager:show(wait_msg)
-    
-    -- 5. İşlemi Başlat
-    UIManager:scheduleIn(1.0, function()
-        -- Seçili provider'ı kullan (reading_percent context olarak gönderiliyor)
-        local context = {
-            reading_percent = reading_percent,
-            spoiler_free = reading_percent < 100
-        }
-        
-        local book_data, error_code, error_msg = self.ai_helper:getBookData(title, author, selected_provider, context)
-        
-        if wait_msg then UIManager:close(wait_msg) end
-        
-        if not book_data then
-            local error_text = self.loc:t("error_info") .. "\n\n"
-            if error_code == "error_safety" then
-                error_text = error_text .. self.loc:t("error_filtered")
-            elseif error_code == "error_503" then
-                error_text = error_text .. self.loc:t("error_network_timeout")
-            elseif error_msg then
-                error_text = error_text .. error_msg
-            else
-                error_text = error_text .. self.loc:t("ai_fetch_failed")
-            end
-            
-            UIManager:show(InfoMessage:new{
-                text = error_text,
-                timeout = 7,
-            })
-            return
-        end
-    
-        -- Save data to plugin state
-        self.book_title = book_data.book_title
-        self.author = book_data.author
-        self.author_bio = book_data.author_bio
-        self.author_birth = book_data.author_birth
-        self.author_death = book_data.author_death
-        self.summary = book_data.summary
-        self.characters = book_data.characters or {}
-        self.themes = book_data.themes or {}
-        self.locations = book_data.locations or {}
-        self.timeline = book_data.timeline or {}
-        self.historical_figures = book_data.historical_figures or {}
-        
-        logger.info("XRayPlugin: Found", #self.characters, "characters")
-        logger.info("XRayPlugin: Found", #self.themes, "themes")
-        logger.info("XRayPlugin: Found", #self.locations, "locations")
-        logger.info("XRayPlugin: Found", #self.timeline, "timeline events")
-        logger.info("XRayPlugin: Found", #self.historical_figures, "historical figures")
-        
-        -- Save to cache
-        logger.info("XRayPlugin: Saving to cache")
-        local cache_saved = self.cache_manager:saveCache(book_path, book_data)
-        
-        local cache_msg = cache_saved and self.loc:t("cache_saved") or self.loc:t("cache_save_failed")
-        
-        -- Show detailed success message with proper string.format
-        local success_message = string.format(
-            self.loc:t("ai_fetch_complete"),
-            provider_name,                          -- %s: Provider adı (Google Gemini / ChatGPT)
-            book_data.book_title,                   -- %s: Kitap adı
-            book_data.author,                       -- %s: Yazar
-            #self.characters,                       -- %d: Karakter sayısı
-            #self.locations,                        -- %d: Mekan sayısı
-            #self.themes,                           -- %d: Tema sayısı
-            #self.timeline,                         -- %d: Olay sayısı
-            #self.historical_figures,               -- %d: Tarihi kişilik sayısı
-            cache_msg                               -- %s: Cache mesajı
-        )
-        
+    local job_manager = self:getJobManager()
+    local ok, err = job_manager:start(self, {
+        book_path = book_path,
+        title = title,
+        author = author,
+        provider_id = selected_provider,
+        provider_name = provider_name,
+        model = current_model,
+        kind = analysis_mode or "metadata",
+        provider_type = provider_config.type,
+        analysis_mode = analysis_mode or "metadata",
+        reading_percent = reading_percent,
+        existing_data = existing_data or self.book_data,
+    })
+
+    if not ok then
         UIManager:show(InfoMessage:new{
-            text = success_message,
-            timeout = 10,
+            text = self.loc:t("background_job_failed") .. "\n\n" .. tostring(err or ""),
+            timeout = 5,
         })
-    end)
+    end
 end
 
-function XRayPlugin:showLocations()
+function XRayPlugin:getSelectedAIProvider()
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+    local selected_provider = self.ai_provider or self.ai_helper.default_provider or "gemini"
+    local provider_config = self.ai_helper.providers[selected_provider]
+    return selected_provider, provider_config
+end
+
+function XRayPlugin:getBookTitleAndAuthor()
+    local props = {}
+    if self.ui and self.ui.document and type(self.ui.document.getProps) == "function" then
+        local ok, result = pcall(function() return self.ui.document:getProps() end)
+        if ok and type(result) == "table" then
+            props = result
+        end
+    end
+    local title = props.title or self.book_title or "Unknown"
+    local author = props.authors or props.author or self.author or ""
+    if type(author) == "table" then
+        author = table.concat(author, ", ")
+    elseif type(author) ~= "string" then
+        author = tostring(author or "")
+    end
+    return title, author
+end
+
+function XRayPlugin:enrichFromNearbyContext()
+    logger.info("XRayPlugin: Enriching X-Ray from nearby context")
+    if not self.cache_manager then
+        local CacheManager = require("cachemanager")
+        self.cache_manager = CacheManager:new()
+    end
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local selected_provider, provider_config = self:getSelectedAIProvider()
+    if not provider_config or not provider_config.api_key or #provider_config.api_key == 0 then
+        UIManager:show(InfoMessage:new{text = self.loc:t("no_api_key"), timeout = 4})
+        return
+    end
+
+    local book_path = self.ui and self.ui.document and self.ui.document.file
+    if not book_path then return end
+    local existing_data = self.book_data or self.cache_manager:loadCache(book_path)
+    local title, author = self:getBookTitleAndAuthor()
+    local context_limit = tonumber(self.ai_helper.settings and self.ai_helper.settings.context_char_limit) or 500
+
+    local ok, err = self:getJobManager():start(self, {
+        book_path = book_path,
+        title = title,
+        author = author,
+        provider_id = selected_provider,
+        provider_name = provider_config.name or "AI",
+        model = provider_config.model or "",
+        kind = "nearby_context",
+        provider_type = provider_config.type,
+        analysis_mode = "nearby_context",
+        reading_percent = 100,
+        existing_data = existing_data,
+        context_char_limit = context_limit,
+    })
+
+    if not ok then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("background_job_failed") .. "\n\n" .. tostring(err or ""),
+            timeout = 5,
+        })
+    end
+end
+
+function XRayPlugin:showAdvancedAnalysisMenu()
+    local reading_percent = self:getSafeReadingPercent()
+
+    local advanced_menu
+    advanced_menu = Menu:new{
+        title = self.loc:t("menu_advanced_scan"),
+        item_table = {
+            {
+                text = string.format(self.loc:t("analysis_mode_local_candidates"), reading_percent),
+                callback = function()
+                    UIManager:close(advanced_menu)
+                    self:continueWithFetch(reading_percent, "local_candidates")
+                end,
+            },
+            {
+                text = self.loc:t("analysis_mode_chunked"),
+                callback = function()
+                    UIManager:close(advanced_menu)
+                    self:continueWithFetch(reading_percent, "chunked_fulltext")
+                end,
+            },
+            {
+                text = self.loc:t("cancel"),
+                callback = function()
+                    UIManager:close(advanced_menu)
+                end,
+            },
+        },
+        is_borderless = true,
+        is_popout = false,
+        title_bar_fm_style = true,
+        width = Screen:getWidth(),
+        height = Screen:getHeight(),
+    }
+    UIManager:show(advanced_menu)
+end
+
+function XRayPlugin:restartBackgroundJob(mode_override)
+    local job_manager = self:getJobManager()
+    local book_path = self.ui and self.ui.document and self.ui.document.file
+    if not book_path then return false, "no_book" end
+    local state = job_manager:loadState(book_path)
+    if not state then return false, "no_job" end
+    if job_manager:isRunning() then return false, "job_running" end
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+    local provider_id = state.provider_id or self.ai_helper.default_provider or "gemini"
+    local provider_config = self.ai_helper.providers[provider_id]
+    if not provider_config or not provider_config.api_key or #provider_config.api_key == 0 then
+        return false, "no_api_key"
+    end
+    local fallback_title, fallback_author = self:getBookTitleAndAuthor()
+    local title = (type(state.title) == "string" and #state.title > 0) and state.title or fallback_title
+    local author = (type(state.author) == "string" and #state.author > 0) and state.author or fallback_author
+    return job_manager:start(self, {
+        book_path = book_path,
+        title = title,
+        author = author,
+        provider_id = provider_id,
+        provider_name = state.provider_name or provider_config.name or "AI",
+        model = state.model or provider_config.model or "",
+        kind = mode_override or state.kind or state.analysis_mode,
+        provider_type = provider_config.type,
+        analysis_mode = mode_override or state.analysis_mode or "metadata",
+        reading_percent = state.reading_percent or 100,
+        existing_data = state.existing_data or self.book_data,
+        context_char_limit = state.context_char_limit,
+        silent = false,
+    })
+end
+
+function XRayPlugin:showBackgroundJobStatus()
+    local ButtonDialog = require("ui/widget/buttondialog")
+    local TextViewer = require("ui/widget/textviewer")
+    local job_manager = self:getJobManager()
+    local book_path = self.ui and self.ui.document and self.ui.document.file
+    if book_path then
+        job_manager:loadState(book_path)
+    end
+
+    local buttons = {}
+    local state = job_manager.state or {}
+    local status = state.status or "idle"
+    local has_job = book_path and state.book_path ~= nil
+    local active = job_manager:isRunning()
+    local resumable = has_job and job_manager:isStateResumable()
+
+    local function addButton(text, callback)
+        table.insert(buttons, {{ text = text, callback = callback }})
+    end
+
+    if resumable and not active then
+        addButton(self.loc:t("background_job_retry"), function()
+            UIManager:close(self.job_status_dialog)
+            local ok, err = self:restartBackgroundJob()
+            UIManager:show(InfoMessage:new{
+                text = ok and self.loc:t("background_job_started") or (self.loc:t("background_job_failed") .. "\n\n" .. tostring(err or "")),
+                timeout = 4,
+            })
+        end)
+        addButton(self.loc:t("background_job_fallback_metadata"), function()
+            UIManager:close(self.job_status_dialog)
+            local ok, err = self:restartBackgroundJob("metadata")
+            UIManager:show(InfoMessage:new{
+                text = ok and self.loc:t("background_job_started") or (self.loc:t("background_job_failed") .. "\n\n" .. tostring(err or "")),
+                timeout = 4,
+            })
+        end)
+    end
+
+    if resumable and not active and status ~= "failed" then
+        addButton(self.loc:t("background_job_resume"), function()
+            UIManager:close(self.job_status_dialog)
+            if not book_path or not job_manager:loadState(book_path) then
+                UIManager:show(InfoMessage:new{text = self.loc:t("background_job_none"), timeout = 3})
+                return
+            end
+            local ok, err = job_manager:resume(self)
+            UIManager:show(InfoMessage:new{
+                text = ok and self.loc:t("background_job_started") or (self.loc:t("background_job_failed") .. "\n\n" .. tostring(err or "")),
+                timeout = 4,
+            })
+        end)
+    end
+
+    if state.last_prompt_preview and #state.last_prompt_preview > 0 then
+        addButton(self.loc:t("background_job_view_prompt"), function()
+            local prompt, label = job_manager:getPromptPreview()
+            if not prompt then
+                UIManager:show(InfoMessage:new{text = self.loc:t("background_job_prompt_not_ready"), timeout = 3})
+                return
+            end
+            UIManager:show(TextViewer:new{
+                title = label or self.loc:t("background_job_view_prompt"),
+                text = prompt,
+                justified = false,
+            })
+        end)
+    end
+
+    addButton(self.loc:t("text_extraction_diagnostics"), function()
+        local TextAnalyzer = require("textanalyzer")
+        local analyzer = TextAnalyzer:new()
+        UIManager:show(TextViewer:new{
+            title = self.loc:t("text_extraction_diagnostics"),
+            text = analyzer:diagnose(self.ui),
+            justified = false,
+        })
+    end)
+
+    if active then
+        addButton(self.loc:t("background_job_cancel"), function()
+            job_manager:cancel()
+            if book_path then job_manager:saveState(book_path) end
+            UIManager:close(self.job_status_dialog)
+            UIManager:show(InfoMessage:new{text = self.loc:t("background_job_cancel_requested"), timeout = 3})
+        end)
+    end
+
+    self.job_status_dialog = ButtonDialog:new{
+        title = self.loc:t("menu_background_job") .. "\n\n" .. job_manager:getStatusText(),
+        buttons = buttons,
+    }
+    UIManager:show(self.job_status_dialog)
+end
+
+function XRayPlugin:showLocations(page)
     if not self.locations or #self.locations == 0 then
         UIManager:show(InfoMessage:new{
             text = self.loc:t("no_location_data"),
@@ -961,16 +1659,20 @@ function XRayPlugin:showLocations()
         })
         return
     end
-    
+
+    local page_size = 60
+    page = page or 1
+    local current_page, total_pages, start_index, end_index = self:getMenuPageBounds(#self.locations, page, page_size)
     local items = {}
-    for i, loc in ipairs(self.locations) do
+    for i = start_index, end_index do
+        local loc = self.locations[i]
         local text = loc.name or "Unknown Location"
-        
+
         if loc.description then
-            text = text .. "\n   " .. loc.description
+            text = text .. "\n   " .. self:clampText(loc.description, 120)
         end
         if loc.importance then
-            text = text .. "\n   🎯 " .. loc.importance
+            text = text .. "\n   🎯 " .. self:clampText(loc.importance, 90)
         end
         
         table.insert(items, {
@@ -990,9 +1692,13 @@ function XRayPlugin:showLocations()
             end,
         })
     end
-    
+
+    self:addPagingItems(items, #self.locations, current_page, total_pages, function(next_page)
+        self:showLocations(next_page)
+    end)
+
     local location_menu = Menu:new{
-        title = self.loc:t("menu_locations") .. " (" .. #self.locations .. ")",
+        title = self:getPagedMenuTitle(self.loc:t("menu_locations"), #self.locations, current_page, total_pages),
         item_table = items,
         is_borderless = true,
         is_popout = false,
@@ -1164,6 +1870,624 @@ function XRayPlugin:showCharacterInfo(char)
     })
 end
 
+function XRayPlugin:registerAIQuestionHighlightAction()
+    if self._xray_ai_qa_highlight_registered then
+        return
+    end
+
+    if not self.ui or not self.ui.highlight or type(self.ui.highlight.addToHighlightDialog) ~= "function" then
+        logger.warn("XRayPlugin: Highlight dialog is not available for AI Q&A")
+        if not self._xray_ai_qa_highlight_retry_scheduled then
+            self._xray_ai_qa_highlight_retry_scheduled = true
+            UIManager:scheduleIn(1.0, function()
+                self._xray_ai_qa_highlight_retry_scheduled = nil
+                self:registerAIQuestionHighlightAction()
+            end)
+        end
+        return
+    end
+
+    local plugin = self
+    self.ui.highlight:addToHighlightDialog("08_xray_ai_qa", function(highlight)
+        return {
+            text = plugin.loc:t("menu_ai_qa"),
+            enabled = highlight.selected_text and highlight.selected_text.text and #highlight.selected_text.text > 0,
+            callback = function()
+                local util = require("util")
+                local selected_text = ""
+                if highlight.selected_text and highlight.selected_text.text then
+                    selected_text = util.cleanupSelectedText(highlight.selected_text.text)
+                end
+                highlight:onClose(true)
+                UIManager:scheduleIn(0.1, function()
+                    plugin:showAIQuestionDialog(selected_text)
+                end)
+            end,
+        }
+    end)
+
+    self._xray_ai_qa_highlight_registered = true
+    logger.info("XRayPlugin: AI Q&A highlight action registered")
+end
+
+function XRayPlugin:getAIQuestionContext(selected_text)
+    local props = self.ui and self.ui.document and self.ui.document.getProps and self.ui.document:getProps() or {}
+    local title = props.title or self.book_title or "Unknown"
+    local author = props.authors or props.author or self.author or ""
+
+    if type(author) == "table" then
+        author = table.concat(author, ", ")
+    elseif type(author) ~= "string" then
+        author = tostring(author or "")
+    end
+
+    return {
+        title = title,
+        author = author,
+        summary = self.summary or "",
+        selected_text = selected_text or "",
+        language = self.loc and self.loc.getLanguage and self.loc:getLanguage() or "en",
+    }
+end
+
+function XRayPlugin:showAIQuestionDialog(selected_text)
+    local InputDialog = require("ui/widget/inputdialog")
+
+    selected_text = selected_text or ""
+    local selected_preview = selected_text
+    if #selected_preview > 300 then
+        selected_preview = selected_preview:sub(1, 300) .. "..."
+    end
+
+    local description = nil
+    if #selected_preview > 0 then
+        description = string.format(self.loc:t("ai_qa_selected_text_desc"), selected_preview)
+    end
+
+    local input_dialog
+    input_dialog = InputDialog:new{
+        title = self.loc:t("ai_qa_title"),
+        input = "",
+        input_hint = self.loc:t("ai_qa_hint"),
+        description = description,
+        buttons = {
+            {
+                {
+                    text = self.loc:t("cancel"),
+                    callback = function()
+                        UIManager:close(input_dialog)
+                    end,
+                },
+                {
+                    text = self.loc:t("menu_ai_qa"),
+                    is_enter_default = true,
+                    callback = function()
+                        local question = input_dialog:getInputText() or ""
+                        UIManager:close(input_dialog)
+                        self:askAIQuestion(question, selected_text)
+                    end,
+                },
+            },
+        },
+    }
+
+    UIManager:show(input_dialog)
+    input_dialog:onShowKeyboard()
+end
+
+function XRayPlugin:askAIQuestion(question, selected_text, is_followup)
+    question = question or ""
+    question = question:match("^%s*(.-)%s*$") or ""
+    selected_text = selected_text or ""
+
+    if #question == 0 and #selected_text == 0 and not is_followup then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("ai_qa_no_question"),
+            timeout = 3,
+        })
+        return
+    end
+
+    if #question == 0 and is_followup then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("ai_qa_no_question"),
+            timeout = 3,
+        })
+        return
+    elseif #question == 0 then
+        question = self.loc:t("ai_qa_default_selected_question")
+    end
+
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local selected_provider = self.ai_provider or self.ai_helper.default_provider or "gemini"
+    local provider_config = self.ai_helper.providers[selected_provider]
+    if not provider_config or not provider_config.api_key or #provider_config.api_key == 0 then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("ai_qa_no_api_key"),
+            timeout = 5,
+        })
+        return
+    end
+
+    local book_path = self:getCurrentBookPath()
+    if self:getActiveAIJob("qa", book_path) then
+        self:showAIJobRunning("qa")
+        return
+    end
+
+    if not is_followup or not self.ai_qa_session then
+        self.ai_qa_session = {
+            book_path = book_path,
+            selected_text = selected_text,
+            context = self:getAIQuestionContext(selected_text),
+            history = {},
+        }
+    else
+        self.ai_qa_session.book_path = book_path
+        self.ai_qa_session.selected_text = self.ai_qa_session.selected_text or selected_text
+        self.ai_qa_session.context = self.ai_qa_session.context or self:getAIQuestionContext(selected_text)
+        self.ai_qa_session.history = self.ai_qa_session.history or {}
+    end
+
+    local provider_name = provider_config.name or "AI"
+    local model = provider_config.model or self.loc:t("unknown_model")
+    local context = self:getAIQuestionContext(self.ai_qa_session.selected_text or selected_text)
+    context.history = self.ai_qa_session.history
+    context.selected_text = self.ai_qa_session.selected_text or selected_text
+
+    local request = {
+        book_path = book_path,
+        question = question,
+        selected_provider = selected_provider,
+        provider_name = provider_name,
+        model = model,
+        context = context,
+    }
+
+    local started, err = self:startSimpleAIJob(
+        "qa",
+        book_path,
+        provider_name .. " / " .. model,
+        string.format(self.loc:t("ai_job_started"), provider_name, model),
+        function()
+            local AIHelper = require("aihelper")
+            AIHelper:init()
+            local answer, error_code, error_msg = AIHelper:askQuestion(
+                request.question,
+                request.selected_provider,
+                request.context
+            )
+            if not answer then
+                return {
+                    ok = false,
+                    error_code = error_code,
+                    error_msg = error_msg,
+                }
+            end
+            return {
+                ok = true,
+                answer = answer,
+            }
+        end,
+        function(result)
+            self:onAIQuestionJobComplete(result, request)
+        end
+    )
+
+    if not started then
+        if err == "already_running" then
+            self:showAIJobRunning("qa")
+        else
+            UIManager:show(InfoMessage:new{
+                text = self.loc:t("ai_job_start_failed"),
+                timeout = 4,
+            })
+        end
+    end
+end
+
+function XRayPlugin:onAIQuestionJobComplete(result, request)
+    if not self:isCurrentBook(request.book_path) then
+        logger.warn("XRayPlugin: Ignoring Q&A result for inactive book")
+        return
+    end
+
+    if not result or not result.ok or not result.answer then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("ai_qa_failed") .. "\n\n" ..
+                self:formatAIError("ai_qa_failed", result and result.error_code, result and result.error_msg),
+            timeout = 7,
+        })
+        return
+    end
+
+    self.ai_qa_session = self.ai_qa_session or {
+        book_path = request.book_path,
+        context = request.context,
+        selected_text = request.context and request.context.selected_text or "",
+        history = {},
+    }
+    self.ai_qa_session.history = self.ai_qa_session.history or {}
+    table.insert(self.ai_qa_session.history, {
+        question = request.question,
+        answer = result.answer,
+        created_at = os.time(),
+    })
+    while #self.ai_qa_session.history > 6 do
+        table.remove(self.ai_qa_session.history, 1)
+    end
+    self.ai_qa_session.last_question = request.question
+    self.ai_qa_session.last_answer = result.answer
+    self.ai_qa_session.provider = request.selected_provider
+
+    UIManager:show(InfoMessage:new{
+        text = self.loc:t("ai_job_result_ready"),
+        timeout = 3,
+    })
+    self:showAIQuestionActions()
+end
+
+function XRayPlugin:showAIQuestionActions()
+    if not self.ai_qa_session or not self.ai_qa_session.last_answer then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("ai_qa_no_answer"),
+            timeout = 3,
+        })
+        return
+    end
+
+    local ButtonDialog = require("ui/widget/buttondialog")
+    local preview = self.ai_qa_session.last_answer
+    if #preview > 500 then
+        preview = preview:sub(1, 500) .. "..."
+    end
+
+    local action_dialog
+    action_dialog = ButtonDialog:new{
+        title = self.loc:t("ai_qa_actions_title") .. "\n\n" .. preview,
+        buttons = {
+            {
+                {
+                    text = self.loc:t("ai_qa_view_answer"),
+                    callback = function()
+                        UIManager:close(action_dialog)
+                        self:showAIAnswer()
+                    end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("ai_qa_follow_up"),
+                    callback = function()
+                        UIManager:close(action_dialog)
+                        self:showAIQuestionFollowupDialog()
+                    end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("ai_qa_add_character"),
+                    callback = function()
+                        UIManager:close(action_dialog)
+                        self:startCharacterExtractionFromQA()
+                    end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("close"),
+                    callback = function()
+                        UIManager:close(action_dialog)
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(action_dialog)
+end
+
+function XRayPlugin:showAIAnswer()
+    if not self.ai_qa_session or not self.ai_qa_session.last_answer then
+        return
+    end
+    local TextViewer = require("ui/widget/textviewer")
+    UIManager:show(TextViewer:new{
+        title = self.loc:t("ai_qa_answer_title"),
+        text = self.ai_qa_session.last_answer,
+        justified = false,
+    })
+end
+
+function XRayPlugin:showAIQuestionFollowupDialog()
+    if not self.ai_qa_session then return end
+    local InputDialog = require("ui/widget/inputdialog")
+    local description = self.ai_qa_session.last_answer or ""
+    if #description > 500 then
+        description = description:sub(1, 500) .. "..."
+    end
+
+    local input_dialog
+    input_dialog = InputDialog:new{
+        title = self.loc:t("ai_qa_follow_up"),
+        input = "",
+        input_hint = self.loc:t("ai_qa_follow_up_hint"),
+        description = description,
+        buttons = {
+            {
+                {
+                    text = self.loc:t("cancel"),
+                    callback = function()
+                        UIManager:close(input_dialog)
+                    end,
+                },
+                {
+                    text = self.loc:t("ai_qa_follow_up"),
+                    is_enter_default = true,
+                    callback = function()
+                        local followup = input_dialog:getInputText() or ""
+                        UIManager:close(input_dialog)
+                        self:askAIQuestion(followup, self.ai_qa_session.selected_text or "", true)
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(input_dialog)
+    input_dialog:onShowKeyboard()
+end
+
+function XRayPlugin:startCharacterExtractionFromQA()
+    if not self.ai_qa_session or not self.ai_qa_session.last_answer then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("ai_qa_no_answer"),
+            timeout = 3,
+        })
+        return
+    end
+
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local book_path = self:getCurrentBookPath()
+    if self:getActiveAIJob("character_extract", book_path) then
+        self:showAIJobRunning("character_extract")
+        return
+    end
+
+    local selected_provider = self.ai_provider or self.ai_helper.default_provider or self.ai_qa_session.provider or "gemini"
+    local provider_config = self.ai_helper.providers[selected_provider]
+    if not provider_config or not provider_config.api_key or #provider_config.api_key == 0 then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("ai_qa_no_api_key"),
+            timeout = 5,
+        })
+        return
+    end
+
+    local request = {
+        book_path = book_path,
+        selected_provider = selected_provider,
+        question = self.ai_qa_session.last_question or "",
+        answer = self.ai_qa_session.last_answer or "",
+        selected_text = self.ai_qa_session.selected_text or "",
+        existing_characters = self:getCompactCharactersForAI(),
+        provider_name = provider_config.name or "AI",
+        model = provider_config.model or self.loc:t("unknown_model"),
+    }
+
+    local started, err = self:startSimpleAIJob(
+        "character_extract",
+        book_path,
+        request.provider_name .. " / " .. request.model,
+        string.format(self.loc:t("ai_job_started"), request.provider_name, request.model),
+        function()
+            local AIHelper = require("aihelper")
+            AIHelper:init()
+            local candidate, error_code, error_msg = AIHelper:extractCharacterJSON(
+                request.selected_provider,
+                {
+                    question = request.question,
+                    answer = request.answer,
+                    selected_text = request.selected_text,
+                    existing_characters = request.existing_characters,
+                }
+            )
+            if not candidate then
+                return {
+                    ok = false,
+                    error_code = error_code,
+                    error_msg = error_msg,
+                }
+            end
+            return {
+                ok = true,
+                candidate = candidate,
+            }
+        end,
+        function(result)
+            self:onCharacterExtractComplete(result, request)
+        end
+    )
+
+    if not started then
+        if err == "already_running" then
+            self:showAIJobRunning("character_extract")
+        else
+            UIManager:show(InfoMessage:new{
+                text = self.loc:t("ai_job_start_failed"),
+                timeout = 4,
+            })
+        end
+    end
+end
+
+function XRayPlugin:onCharacterExtractComplete(result, request)
+    if not self:isCurrentBook(request.book_path) then
+        logger.warn("XRayPlugin: Ignoring character extraction result for inactive book")
+        return
+    end
+
+    if not result or not result.ok or not result.candidate then
+        UIManager:show(InfoMessage:new{
+            text = self.loc:t("ai_character_extract_failed") .. "\n\n" ..
+                self:formatAIError("ai_character_extract_failed", result and result.error_code, result and result.error_msg),
+            timeout = 7,
+        })
+        return
+    end
+
+    self:confirmApplyCharacter(result.candidate)
+end
+
+function XRayPlugin:normalizeCharacterName(name)
+    if type(name) ~= "string" then return "" end
+    return name:lower():gsub("%s+", ""):gsub("[\"'`“”‘’]", "")
+end
+
+function XRayPlugin:findCharacterConflict(candidate)
+    local target = self:normalizeCharacterName(candidate.merge_target or "")
+    local names = {}
+    names[self:normalizeCharacterName(candidate.name)] = true
+    if type(candidate.aliases) == "table" then
+        for _, alias in ipairs(candidate.aliases) do
+            names[self:normalizeCharacterName(alias)] = true
+        end
+    end
+
+    for index, char in ipairs(self.characters or {}) do
+        local existing_name = self:normalizeCharacterName(char.name or "")
+        if existing_name ~= "" and (names[existing_name] or (target ~= "" and existing_name == target)) then
+            return char, index
+        end
+        if type(char.aliases) == "table" then
+            for _, alias in ipairs(char.aliases) do
+                local existing_alias = self:normalizeCharacterName(alias)
+                if existing_alias ~= "" and names[existing_alias] then
+                    return char, index
+                end
+            end
+        end
+    end
+
+    return nil, nil
+end
+
+function XRayPlugin:formatCharacterCandidate(candidate, existing)
+    local aliases = ""
+    if type(candidate.aliases) == "table" and #candidate.aliases > 0 then
+        aliases = table.concat(candidate.aliases, ", ")
+    end
+    local text = string.format(
+        "%s: %s\n%s: %s\n%s: %s\n%s: %s\n%s: %s\n%s: %.2f",
+        self.loc:t("character_name"), candidate.name or "",
+        self.loc:t("aliases"), aliases,
+        self.loc:t("role"), candidate.role or "",
+        self.loc:t("description"), candidate.description or "",
+        self.loc:t("evidence"), candidate.evidence or "",
+        self.loc:t("confidence"), tonumber(candidate.confidence) or 0
+    )
+    if existing then
+        text = text .. "\n\n" .. string.format(self.loc:t("ai_character_conflict_with"), existing.name or "")
+    end
+    return text
+end
+
+function XRayPlugin:confirmApplyCharacter(candidate)
+    self.characters = self.characters or {}
+    local existing, existing_index = self:findCharacterConflict(candidate)
+    local ButtonDialog = require("ui/widget/buttondialog")
+    local dialog
+
+    local function apply(mode)
+        UIManager:close(dialog)
+        self:applyCharacterCandidate(candidate, existing_index, mode)
+    end
+
+    local buttons
+    if existing then
+        buttons = {
+            {{ text = self.loc:t("ai_character_merge_empty"), callback = function() apply("merge_empty") end }},
+            {{ text = self.loc:t("ai_character_overwrite_fields"), callback = function() apply("overwrite") end }},
+            {{ text = self.loc:t("ai_character_add_new"), callback = function() apply("add") end }},
+            {{ text = self.loc:t("cancel"), callback = function() UIManager:close(dialog) end }},
+        }
+    else
+        buttons = {
+            {{ text = self.loc:t("ai_character_add_new"), callback = function() apply("add") end }},
+            {{ text = self.loc:t("cancel"), callback = function() UIManager:close(dialog) end }},
+        }
+    end
+
+    dialog = ButtonDialog:new{
+        title = self.loc:t("ai_character_confirm_title") .. "\n\n" .. self:formatCharacterCandidate(candidate, existing),
+        buttons = buttons,
+    }
+    UIManager:show(dialog)
+end
+
+function XRayPlugin:mergeAliases(target, aliases)
+    if type(aliases) ~= "table" or #aliases == 0 then return end
+    target.aliases = target.aliases or {}
+    local seen = {}
+    for _, alias in ipairs(target.aliases) do
+        seen[self:normalizeCharacterName(alias)] = true
+    end
+    for _, alias in ipairs(aliases) do
+        local key = self:normalizeCharacterName(alias)
+        if key ~= "" and not seen[key] then
+            table.insert(target.aliases, alias)
+            seen[key] = true
+        end
+    end
+end
+
+function XRayPlugin:applyCharacterCandidate(candidate, existing_index, mode)
+    self.characters = self.characters or {}
+    local fields = { "role", "description", "gender", "occupation", "evidence", "confidence" }
+    local target
+
+    if mode == "add" or not existing_index then
+        target = {
+            name = candidate.name,
+            aliases = candidate.aliases or {},
+            role = candidate.role or "",
+            description = candidate.description or "",
+            gender = candidate.gender or "",
+            occupation = candidate.occupation or "",
+            evidence = candidate.evidence or "",
+            confidence = candidate.confidence or 0,
+        }
+        table.insert(self.characters, target)
+    else
+        target = self.characters[existing_index]
+        for _, field in ipairs(fields) do
+            local value = candidate[field]
+            if value ~= nil and tostring(value) ~= "" then
+                if mode == "overwrite" or target[field] == nil or tostring(target[field]) == "" then
+                    target[field] = value
+                end
+            end
+        end
+        self:mergeAliases(target, candidate.aliases)
+    end
+
+    self.book_data = self.book_data or {}
+    self.book_data.characters = self.characters
+    local saved = self:saveCurrentXRayCache()
+    UIManager:show(InfoMessage:new{
+        text = (saved and self.loc:t("ai_character_saved") or self.loc:t("cache_save_failed")) .. "\n\n" .. (target.name or ""),
+        timeout = 4,
+    })
+end
+
 function XRayPlugin:setGeminiAPIKey()
     local InputDialog = require("ui/widget/inputdialog")
     
@@ -1271,6 +2595,504 @@ function XRayPlugin:setChatGPTAPIKey()
     input_dialog:onShowKeyboard()
 end
 
+function XRayPlugin:setOpenAICompatibleAPIKey()
+    local InputDialog = require("ui/widget/inputdialog")
+
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local provider = "openai_compatible"
+    local current_key = self.ai_helper.providers[provider].api_key or ""
+
+    local input_dialog
+    input_dialog = InputDialog:new{
+        title = self.loc:t("openai_compatible_key_title"),
+        input = current_key,
+        input_hint = self.loc:t("openai_compatible_key_hint"),
+        description = self.loc:t("openai_compatible_key_desc"),
+        buttons = {
+            {
+                {
+                    text = self.loc:t("cancel"),
+                    callback = function()
+                        UIManager:close(input_dialog)
+                    end,
+                },
+                {
+                    text = self.loc:t("save"),
+                    is_enter_default = true,
+                    callback = function()
+                        local api_key = input_dialog:getInputText()
+                        if api_key and #api_key > 0 then
+                            self.ai_helper:setAPIKey(provider, api_key)
+                            self.ai_provider = provider
+                            UIManager:show(InfoMessage:new{
+                                text = self.loc:t("openai_compatible_key_saved"),
+                                timeout = 3,
+                            })
+                        end
+                        UIManager:close(input_dialog)
+                    end,
+                },
+            }
+        },
+    }
+    UIManager:show(input_dialog)
+    input_dialog:onShowKeyboard()
+end
+
+function XRayPlugin:setProviderModelDialog(provider, loc_prefix)
+    local InputDialog = require("ui/widget/inputdialog")
+
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local provider_config = self.ai_helper.providers[provider]
+    if not provider_config then
+        return
+    end
+
+    local current_model = provider_config.model or "gpt-4o-mini"
+    local input_dialog
+    input_dialog = InputDialog:new{
+        title = self.loc:t(loc_prefix .. "_title"),
+        input = current_model,
+        input_hint = self.loc:t(loc_prefix .. "_hint"),
+        description = self.loc:t(loc_prefix .. "_desc"),
+        buttons = {
+            {
+                {
+                    text = self.loc:t("cancel"),
+                    callback = function()
+                        UIManager:close(input_dialog)
+                    end,
+                },
+                {
+                    text = self.loc:t("save"),
+                    is_enter_default = true,
+                    callback = function()
+                        local model = input_dialog:getInputText()
+                        if model and #model > 0 then
+                            local success = self.ai_helper:setProviderModel(provider, model)
+                            if success then
+                                self.ai_provider = provider
+                                UIManager:show(InfoMessage:new{
+                                    text = self.loc:t(loc_prefix .. "_saved"),
+                                    timeout = 3,
+                                })
+                            end
+                        end
+                        UIManager:close(input_dialog)
+                    end,
+                },
+            }
+        },
+    }
+    UIManager:show(input_dialog)
+    input_dialog:onShowKeyboard()
+end
+
+function XRayPlugin:setOpenAICompatibleModel()
+    self:setProviderModelDialog("openai_compatible", "openai_model")
+end
+
+function XRayPlugin:selectOpenAIThinkingMode()
+    local ButtonDialog = require("ui/widget/buttondialog")
+
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local provider = "openai_compatible"
+    local current = self.ai_helper:getThinkingMode(self.ai_helper.providers[provider])
+    local thinking_dialog
+    local function saveThinking(mode)
+        local success = self.ai_helper:setProviderThinking(provider, mode)
+        if success then
+            self.ai_provider = provider
+            local message = self.loc:t("openai_thinking_omitted")
+            if mode == "enabled" then
+                message = self.loc:t("openai_thinking_enabled")
+            elseif mode == "disabled" then
+                message = self.loc:t("openai_thinking_disabled")
+            end
+            UIManager:show(InfoMessage:new{
+                text = message,
+                timeout = 3,
+            })
+        end
+        UIManager:close(thinking_dialog)
+    end
+
+    thinking_dialog = ButtonDialog:new{
+        title = self.loc:t("openai_thinking_title"),
+        buttons = {
+            {
+                {
+                    text = self.loc:t("openai_thinking_omit") .. (current == "omit" and " ✓" or ""),
+                    callback = function() saveThinking("omit") end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("openai_thinking_on") .. (current == "enabled" and " ✓" or ""),
+                    callback = function() saveThinking("enabled") end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("openai_thinking_off") .. (current == "disabled" and " ✓" or ""),
+                    callback = function() saveThinking("disabled") end,
+                },
+            },
+        },
+    }
+    UIManager:show(thinking_dialog)
+end
+
+function XRayPlugin:selectOpenAIReasoningEffort()
+    local ButtonDialog = require("ui/widget/buttondialog")
+
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local provider = "openai_compatible"
+    local current = self.ai_helper.providers[provider].reasoning_effort or "high"
+    local effort_dialog
+    local function saveEffort(effort)
+        local success = self.ai_helper:setProviderReasoningEffort(provider, effort)
+        if success then
+            self.ai_provider = provider
+            UIManager:show(InfoMessage:new{
+                text = string.format(self.loc:t("openai_effort_saved"), effort),
+                timeout = 3,
+            })
+        end
+        UIManager:close(effort_dialog)
+    end
+
+    effort_dialog = ButtonDialog:new{
+        title = self.loc:t("openai_effort_title"),
+        buttons = {
+            {
+                {
+                    text = "high" .. (current == "high" and " ✓" or ""),
+                    callback = function() saveEffort("high") end,
+                },
+            },
+            {
+                {
+                    text = "max" .. (current == "max" and " ✓" or ""),
+                    callback = function() saveEffort("max") end,
+                },
+            },
+        },
+    }
+    UIManager:show(effort_dialog)
+end
+
+function XRayPlugin:toggleAutoMetadataOnOpen()
+    local ButtonDialog = require("ui/widget/buttondialog")
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local settings = self.ai_helper.settings or {}
+    local enabled = settings.auto_metadata_on_open ~= false
+    local silent = settings.auto_metadata_silent ~= false
+    local dialog
+    local function save(auto_enabled, silent_enabled)
+        self.ai_helper.settings = self.ai_helper.settings or {}
+        self.ai_helper.settings.auto_metadata_on_open = auto_enabled
+        self.ai_helper.settings.auto_metadata_silent = silent_enabled
+        self.ai_helper:saveRuntimeSetting("auto_metadata_on_open", auto_enabled and "enabled" or "disabled")
+        self.ai_helper:saveRuntimeSetting("auto_metadata_silent", silent_enabled and "enabled" or "disabled")
+        UIManager:close(dialog)
+        UIManager:show(InfoMessage:new{text = self.loc:t("auto_metadata_saved"), timeout = 3})
+    end
+
+    dialog = ButtonDialog:new{
+        title = self.loc:t("menu_auto_metadata"),
+        buttons = {
+            {
+                {
+                    text = self.loc:t("auto_metadata_silent") .. (enabled and silent and " ✓" or ""),
+                    callback = function() save(true, true) end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("auto_metadata_visible") .. (enabled and not silent and " ✓" or ""),
+                    callback = function() save(true, false) end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("auto_metadata_disabled") .. (not enabled and " ✓" or ""),
+                    callback = function() save(false, silent) end,
+                },
+            },
+        },
+    }
+    UIManager:show(dialog)
+end
+
+function XRayPlugin:setContextCharLimit()
+    local InputDialog = require("ui/widget/inputdialog")
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local current = tonumber(self.ai_helper.settings and self.ai_helper.settings.context_char_limit) or 500
+    local input_dialog
+    input_dialog = InputDialog:new{
+        title = self.loc:t("menu_context_char_limit"),
+        input = tostring(current),
+        input_hint = "500",
+        description = self.loc:t("context_char_limit_desc"),
+        buttons = {
+            {
+                {
+                    text = self.loc:t("cancel"),
+                    callback = function() UIManager:close(input_dialog) end,
+                },
+                {
+                    text = self.loc:t("save"),
+                    is_enter_default = true,
+                    callback = function()
+                        local value = tonumber(input_dialog:getInputText())
+                        if value then
+                            value = math.max(100, math.min(5000, math.floor(value)))
+                            self.ai_helper.settings = self.ai_helper.settings or {}
+                            self.ai_helper.settings.context_char_limit = value
+                            self.ai_helper:saveRuntimeSetting("context_char_limit", value)
+                            UIManager:show(InfoMessage:new{text = string.format(self.loc:t("context_char_limit_saved"), value), timeout = 3})
+                        end
+                        UIManager:close(input_dialog)
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(input_dialog)
+    input_dialog:onShowKeyboard()
+end
+
+function XRayPlugin:setOpenAICompatibleEndpoint()
+    local InputDialog = require("ui/widget/inputdialog")
+
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local provider = "openai_compatible"
+    local current_endpoint = self.ai_helper.providers[provider].endpoint or "https://api.openai.com/v1/chat/completions"
+
+    local input_dialog
+    input_dialog = InputDialog:new{
+        title = self.loc:t("openai_endpoint_title"),
+        input = current_endpoint,
+        input_hint = self.loc:t("openai_endpoint_hint"),
+        description = self.loc:t("openai_endpoint_desc"),
+        buttons = {
+            {
+                {
+                    text = self.loc:t("cancel"),
+                    callback = function()
+                        UIManager:close(input_dialog)
+                    end,
+                },
+                {
+                    text = self.loc:t("save"),
+                    is_enter_default = true,
+                    callback = function()
+                        local endpoint = input_dialog:getInputText()
+                        if endpoint and #endpoint > 0 then
+                            local success = self.ai_helper:setProviderEndpoint(provider, endpoint)
+                            if success then
+                                self.ai_provider = provider
+                                UIManager:show(InfoMessage:new{
+                                    text = self.loc:t("openai_endpoint_saved"),
+                                    timeout = 3,
+                                })
+                            end
+                        end
+                        UIManager:close(input_dialog)
+                    end,
+                },
+            }
+        },
+    }
+    UIManager:show(input_dialog)
+    input_dialog:onShowKeyboard()
+end
+
+function XRayPlugin:showCustomProviderMenu()
+    if not self.ai_helper then
+        local AIHelper = require("aihelper")
+        self.ai_helper = AIHelper
+        self.ai_helper:init()
+    end
+
+    local provider_menu
+    local items = {
+        {
+            text = self.loc:t("custom_provider_add"),
+            callback = function()
+                if provider_menu then UIManager:close(provider_menu) end
+                self:showCustomProviderEditor()
+            end,
+        },
+    }
+
+    for id, provider in pairs(self.ai_helper.providers) do
+        if id:match("^custom:") then
+            table.insert(items, {
+                text = (provider.name or id) .. "\n" .. (provider.endpoint or "") .. "\n" .. (provider.model or ""),
+                callback = function()
+                    if provider_menu then UIManager:close(provider_menu) end
+                    self:showCustomProviderActions(id)
+                end,
+            })
+        end
+    end
+
+    provider_menu = Menu:new{
+        title = self.loc:t("menu_custom_providers"),
+        item_table = items,
+        is_borderless = true,
+        is_popout = false,
+        title_bar_fm_style = true,
+        width = Screen:getWidth(),
+        height = Screen:getHeight(),
+    }
+    UIManager:show(provider_menu)
+end
+
+function XRayPlugin:showCustomProviderActions(provider_id)
+    local ButtonDialog = require("ui/widget/buttondialog")
+    local provider = self.ai_helper.providers[provider_id]
+    if not provider then return end
+    local dialog
+    dialog = ButtonDialog:new{
+        title = provider.name or provider_id,
+        buttons = {
+            {
+                {
+                    text = self.loc:t("provider_select_title"),
+                    callback = function()
+                        self.ai_provider = provider_id
+                        self.ai_helper:setDefaultProvider(provider_id)
+                        UIManager:close(dialog)
+                        UIManager:show(InfoMessage:new{text = string.format(self.loc:t("provider_selected"), provider.name or provider_id), timeout = 2})
+                    end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("custom_provider_edit"),
+                    callback = function()
+                        UIManager:close(dialog)
+                        self:showCustomProviderEditor(provider_id)
+                    end,
+                },
+            },
+            {
+                {
+                    text = self.loc:t("delete"),
+                    callback = function()
+                        self.ai_helper:deleteCustomProvider(provider_id)
+                        UIManager:close(dialog)
+                        UIManager:show(InfoMessage:new{text = self.loc:t("custom_provider_deleted"), timeout = 2})
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(dialog)
+end
+
+function XRayPlugin:showCustomProviderEditor(provider_id)
+    local InputDialog = require("ui/widget/inputdialog")
+    local provider = provider_id and self.ai_helper.providers[provider_id] or {}
+    local thinking_mode = self.ai_helper:getThinkingMode(provider)
+    local current = table.concat({
+        provider.name or "Custom Provider",
+        provider.endpoint or "https://api.openai.com/v1/chat/completions",
+        provider.model or "gpt-4o-mini",
+        provider.api_key or "",
+        thinking_mode,
+        provider.reasoning_effort or "high",
+    }, "|")
+
+    local input_dialog
+    input_dialog = InputDialog:new{
+        title = provider_id and self.loc:t("custom_provider_edit") or self.loc:t("custom_provider_add"),
+        input = current,
+        input_hint = "Name|Endpoint|Model|APIKey|thinking|effort",
+        description = self.loc:t("custom_provider_editor_desc"),
+        buttons = {
+            {
+                {
+                    text = self.loc:t("cancel"),
+                    callback = function() UIManager:close(input_dialog) end,
+                },
+                {
+                    text = self.loc:t("save"),
+                    is_enter_default = true,
+                    callback = function()
+                        local raw = input_dialog:getInputText() or ""
+                        local fields = {}
+                        raw = raw .. "|"
+                        for field in raw:gmatch("(.-)|") do
+                            table.insert(fields, field)
+                            if #fields >= 6 then break end
+                        end
+                        local thinking, thinking_mode_value = self.ai_helper:normalizeThinkingMode(fields[5])
+                        local data = {
+                            name = fields[1],
+                            endpoint = fields[2],
+                            model = fields[3],
+                            api_key = fields[4],
+                            thinking_mode = thinking_mode_value,
+                            thinking_enabled = thinking,
+                            reasoning_effort = fields[6] or "high",
+                        }
+                        if provider_id then
+                            self.ai_helper:updateCustomProvider(provider_id, data)
+                        else
+                            provider_id = self.ai_helper:createCustomProvider(data)
+                        end
+                        self.ai_provider = provider_id or self.ai_provider
+                        if provider_id then self.ai_helper:setDefaultProvider(provider_id) end
+                        UIManager:close(input_dialog)
+                        UIManager:show(InfoMessage:new{text = self.loc:t("custom_provider_saved"), timeout = 2})
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(input_dialog)
+    input_dialog:onShowKeyboard()
+end
+
 function XRayPlugin:selectAIProvider()
     if not self.ai_helper then
         local AIHelper = require("aihelper")
@@ -1282,74 +3104,38 @@ function XRayPlugin:selectAIProvider()
         self.ai_provider = self.ai_helper.default_provider
     end
     
-    -- 1. ADIM: Değişkeni burada önceden tanımlıyoruz (henüz boş)
-    local provider_menu 
-
+    local provider_menu
     local providers = {}
-    
-    local gemini_key = self.ai_helper.providers.gemini and self.ai_helper.providers.gemini.api_key
-    if gemini_key and gemini_key ~= "" then
-        table.insert(providers, {
-            text = "✅ Google Gemini (" .. (self.loc:getLanguage() == "tr" and "Aktif" or "Active") .. ": " .. (self.ai_provider == "gemini" and (self.loc:getLanguage() == "tr" and "EVET" or "YES") or (self.loc:getLanguage() == "tr" and "HAYIR" or "NO")) .. ")",
-            callback = function()
-                self.ai_provider = "gemini"
-                self.ai_helper:setDefaultProvider("gemini")
-                UIManager:show(InfoMessage:new{
-                    text = self.loc:t("gemini_selected"), 
-                    timeout = 2,
-                })
-                
-                -- 3. ADIM: Artık provider_menu dolu olduğu için bu satır çalışır
-                if provider_menu then
-                    UIManager:close(provider_menu)
-                end
-            end,
-        })
-    else
-        table.insert(providers, {
-            text = "❌ Google Gemini (" .. (self.loc:getLanguage() == "tr" and "API key yok" or "No API key") .. ")",
-            callback = function()
-                UIManager:show(InfoMessage:new{
-                    text = self.loc:t("set_key_first"), 
-                    timeout = 3,
-                })
-            end,
-        })
+
+    local ids = {}
+    for id in pairs(self.ai_helper.providers) do
+        table.insert(ids, id)
     end
-    
-    local chatgpt_key = self.ai_helper.providers.chatgpt and self.ai_helper.providers.chatgpt.api_key
-    if chatgpt_key and chatgpt_key ~= "" then
-        table.insert(providers, {
-            text = "✅ ChatGPT (" .. (self.loc:getLanguage() == "tr" and "Aktif" or "Active") .. ": " .. (self.ai_provider == "chatgpt" and (self.loc:getLanguage() == "tr" and "EVET" or "YES") or (self.loc:getLanguage() == "tr" and "HAYIR" or "NO")) .. ")",
-            callback = function()
-                self.ai_provider = "chatgpt"
-                self.ai_helper:setDefaultProvider("chatgpt")
-                UIManager:show(InfoMessage:new{
-                    text = self.loc:t("chatgpt_selected"), 
-                    timeout = 2,
-                })
-                
-                -- 3. ADIM: Burada da menüyü kapatıyoruz
-                if provider_menu then
-                    UIManager:close(provider_menu)
-                end
-            end,
-        })
-    else
-        table.insert(providers, {
-            text = "❌ ChatGPT (" .. (self.loc:getLanguage() == "tr" and "API key yok" or "No API key") .. ")",
-            callback = function()
-                UIManager:show(InfoMessage:new{
-                    text = self.loc:t("set_key_first"), 
-                    timeout = 3,
-                })
-            end,
-        })
+    table.sort(ids)
+
+    for _, id in ipairs(ids) do
+        local provider = self.ai_helper.providers[id]
+        if provider and provider.enabled ~= false then
+            local has_key = provider.api_key and #provider.api_key > 0
+            local active = self.ai_provider == id or self.ai_helper.default_provider == id
+            table.insert(providers, {
+                text = (has_key and "✅ " or "❌ ") .. (provider.name or id) .. " - " .. (provider.model or "") .. (active and " ✓" or ""),
+                callback = function()
+                    if not has_key then
+                        UIManager:show(InfoMessage:new{text = self.loc:t("set_key_first"), timeout = 3})
+                        return
+                    end
+                    self.ai_provider = id
+                    self.ai_helper:setDefaultProvider(id)
+                    UIManager:show(InfoMessage:new{text = string.format(self.loc:t("provider_selected"), provider.name or id), timeout = 2})
+                    if provider_menu then UIManager:close(provider_menu) end
+                end,
+            })
+        end
     end
-    
-    -- 2. ADIM: Daha önce tanımladığımız değişkene atama yapıyoruz (başındaki 'local' ifadesini kaldırdık)
+
     provider_menu = Menu:new{
-        title = self.loc:t("provider_select_title"), 
+        title = self.loc:t("provider_select_title"),
         item_table = providers,
         is_borderless = true,
         is_popout = false,
@@ -1398,7 +3184,7 @@ function XRayPlugin:showThemes()
     })
 end
 
-function XRayPlugin:showTimeline()
+function XRayPlugin:showTimeline(page)
     if not self.timeline or #self.timeline == 0 then
         UIManager:show(InfoMessage:new{
             text = self.loc:t("no_timeline_data"),
@@ -1406,21 +3192,25 @@ function XRayPlugin:showTimeline()
         })
         return
     end
-    
+
+    local page_size = 50
+    page = page or 1
+    local current_page, total_pages, start_index, end_index = self:getMenuPageBounds(#self.timeline, page, page_size)
     local items = {}
-    for i, event in ipairs(self.timeline) do
+    for i = start_index, end_index do
+        local event = self.timeline[i]
         local text = ""
-        
+
         if event.chapter then
-            text = text .. "📖 " .. event.chapter .. "\n"
+            text = text .. "📖 " .. self:clampText(event.chapter, 70) .. "\n"
         end
-        
+
         if event.event then
-            text = text .. event.event
+            text = text .. self:clampText(event.event, 140)
         end
-        
+
         if event.characters and #event.characters > 0 then
-            text = text .. "\n👥 " .. table.concat(event.characters, ", ")
+            text = text .. "\n👥 " .. self:clampText(table.concat(event.characters, ", "), 100)
         end
         
         table.insert(items, {
@@ -1454,9 +3244,13 @@ function XRayPlugin:showTimeline()
             end,
         })
     end
-    
+
+    self:addPagingItems(items, #self.timeline, current_page, total_pages, function(next_page)
+        self:showTimeline(next_page)
+    end)
+
     local timeline_menu = Menu:new{
-        title = self.loc:t("menu_timeline") .. " (" .. #self.timeline .. " " .. self.loc:t("events") .. ")",
+        title = self:getPagedMenuTitle(self.loc:t("menu_timeline") .. " " .. self.loc:t("events"), #self.timeline, current_page, total_pages),
         item_table = items,
         is_borderless = true,
         is_popout = false,
@@ -1468,7 +3262,7 @@ function XRayPlugin:showTimeline()
     UIManager:show(timeline_menu)
 end
 
-function XRayPlugin:showHistoricalFigures()
+function XRayPlugin:showHistoricalFigures(page)
     if not self.historical_figures or #self.historical_figures == 0 then
         UIManager:show(InfoMessage:new{
             text = self.loc:t("no_historical_data"),
@@ -1476,9 +3270,13 @@ function XRayPlugin:showHistoricalFigures()
         })
         return
     end
-    
+
+    local page_size = 50
+    page = page or 1
+    local current_page, total_pages, start_index, end_index = self:getMenuPageBounds(#self.historical_figures, page, page_size)
     local items = {}
-    for i, figure in ipairs(self.historical_figures) do
+    for i = start_index, end_index do
+        local figure = self.historical_figures[i]
         local text = ""
         
         if figure.name then
@@ -1498,7 +3296,7 @@ function XRayPlugin:showHistoricalFigures()
         end
         
         if figure.role then
-            text = text .. "\n   " .. figure.role
+            text = text .. "\n   " .. self:clampText(figure.role, 100)
         end
         
         table.insert(items, {
@@ -1508,9 +3306,13 @@ function XRayPlugin:showHistoricalFigures()
             end,
         })
     end
-    
+
+    self:addPagingItems(items, #self.historical_figures, current_page, total_pages, function(next_page)
+        self:showHistoricalFigures(next_page)
+    end)
+
     local figures_menu = Menu:new{
-        title = self.loc:t("menu_historical_figures") .. " (" .. #self.historical_figures .. ")",
+        title = self:getPagedMenuTitle(self.loc:t("menu_historical_figures"), #self.historical_figures, current_page, total_pages),
         item_table = items,
         is_borderless = true,
         is_popout = false,
@@ -1561,37 +3363,53 @@ function XRayPlugin:showHistoricalFigureDetails(figure)
     })
 end
 
-function XRayPlugin:showChapterCharacters()
+function XRayPlugin:showChapterCharacters(page, cached_result)
     if not self.characters or #self.characters == 0 then
         UIManager:show(InfoMessage:new{
-            text = self.loc:t("no_char_data_fetch"), 
+            text = self.loc:t("no_char_data_fetch"),
             timeout = 3,
         })
         return
     end
-    
-    if not self.chapter_analyzer then
-        local ChapterAnalyzer = require("chapteranalyzer")
-        self.chapter_analyzer = ChapterAnalyzer:new()
-    end
-    
-    UIManager:show(InfoMessage:new{
-        text = self.loc:t("analyzing_chapter"),
-        timeout = 1,
-    })
-    
-    local chapter_text, chapter_title = self.chapter_analyzer:getCurrentChapterText(self.ui)
-    
-    if not chapter_text or #chapter_text == 0 then
+
+    local found_chars
+    local chapter_title
+    if cached_result then
+        found_chars = cached_result.found_chars or {}
+        chapter_title = cached_result.chapter_title
+    else
+        if not self.chapter_analyzer then
+            local ChapterAnalyzer = require("chapteranalyzer")
+            self.chapter_analyzer = ChapterAnalyzer:new()
+        end
+
         UIManager:show(InfoMessage:new{
-            text = self.loc:t("chapter_text_error"),
-            timeout = 3,
+            text = self.loc:t("analyzing_chapter"),
+            timeout = 1,
         })
-        return
+
+        local chapter_text
+        local ok, text_result, title_result = pcall(function()
+            return self.chapter_analyzer:getCurrentChapterText(self.ui)
+        end)
+        if ok then
+            chapter_text = text_result
+            chapter_title = title_result
+        else
+            logger.warn("XRayPlugin: chapter text extraction failed:", tostring(text_result))
+        end
+
+        if not chapter_text or #chapter_text == 0 then
+            UIManager:show(InfoMessage:new{
+                text = self.loc:t("chapter_text_error"),
+                timeout = 3,
+            })
+            return
+        end
+
+        found_chars = self.chapter_analyzer:findCharactersInText(chapter_text, self.characters)
     end
-    
-    local found_chars = self.chapter_analyzer:findCharactersInText(chapter_text, self.characters)
-    
+
     if #found_chars == 0 then
         UIManager:show(InfoMessage:new{
             text = string.format(self.loc:t("no_characters_in_chapter"), chapter_title or self.loc:t("this_chapter")),
@@ -1599,9 +3417,17 @@ function XRayPlugin:showChapterCharacters()
         })
         return
     end
-    
+
+    local page_size = 60
+    page = page or 1
+    local current_page, total_pages, start_index, end_index = self:getMenuPageBounds(#found_chars, page, page_size)
+    local result_cache = {
+        found_chars = found_chars,
+        chapter_title = chapter_title,
+    }
     local items = {}
-    for _, char_info in ipairs(found_chars) do
+    for i = start_index, end_index do
+        local char_info = found_chars[i]
         local char = char_info.character
         local count = char_info.count
         
@@ -1621,12 +3447,17 @@ function XRayPlugin:showChapterCharacters()
             end,
         })
     end
-    
+
+    self:addPagingItems(items, #found_chars, current_page, total_pages, function(next_page)
+        self:showChapterCharacters(next_page, result_cache)
+    end)
+
     local menu = Menu:new{
-        title = string.format("📖 %s\n👥 %d %s", 
-                             chapter_title or self.loc:t("this_chapter"), 
+        title = string.format("📖 %s\n👥 %d %s%s",
+                             chapter_title or self.loc:t("this_chapter"),
                              #found_chars,
-                             self.loc:t("chapter_chars_title")), 
+                             self.loc:t("chapter_chars_title"),
+                             total_pages > 1 and (" " .. current_page .. "/" .. total_pages) or ""),
         item_table = items,
         is_borderless = true,
         is_popout = false,
@@ -1872,10 +3703,37 @@ function XRayPlugin:showQuickXRayMenu()
         },
         {
             {
-                text = self.loc:t("fetch_data"),
+                text = self.loc:t("menu_ai_qa"),
+                callback = function()
+                    UIManager:close(self.quick_dialog)
+                    self:showAIQuestionDialog()
+                end,
+            },
+        },
+        {
+            {
+                text = self.loc:t("menu_fetch_ai"),
                 callback = function()
                     UIManager:close(self.quick_dialog)
                     self:fetchFromAI()
+                end,
+            },
+        },
+        {
+            {
+                text = self.loc:t("menu_enrich_nearby_context"),
+                callback = function()
+                    UIManager:close(self.quick_dialog)
+                    self:enrichFromNearbyContext()
+                end,
+            },
+        },
+        {
+            {
+                text = self.loc:t("menu_advanced_scan"),
+                callback = function()
+                    UIManager:close(self.quick_dialog)
+                    self:showAdvancedAnalysisMenu()
                 end,
             },
         },

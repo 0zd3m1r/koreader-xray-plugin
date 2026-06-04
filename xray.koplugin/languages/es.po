@@ -157,7 +157,7 @@ msgid "checking_cache"
 msgstr "¡Cargado desde la caché!"
 
 msgid "cache_verify"
-msgstr "Ya existen datos para este libro.\nSi deseas volver a obtenerlos, primero debes borrar el caché.\n\Ruta: Menú → X-Ray → Borrar caché"
+msgstr "Ya existen datos para este libro.\nSi deseas volver a obtenerlos, primero debes borrar el caché.\n\nRuta: Menú → X-Ray → Borrar caché"
 
 msgid "cache_saved"
 msgstr "¡Guardado en la caché!"
@@ -392,7 +392,7 @@ msgid "gemini_key_hint"
 msgstr "Clave API"
 
 msgid "gemini_key_desc"
-msgstr "Clave gratuita:\nhttps://makersuite.google.com/app/apikey\n\nO edita config.lua:\ngemini_api_key = "AIzaSy...""
+msgstr "Clave gratuita:\nhttps://makersuite.google.com/app/apikey\n\nO edita config.lua:\ngemini_api_key = \"AIzaSy...\""
 
 msgid "testing_key"
 msgstr "Comprobando clave API..."
@@ -410,7 +410,7 @@ msgid "chatgpt_key_hint"
 msgstr "sk-..."
 
 msgid "chatgpt_key_desc"
-msgstr "Clave de API:\nhttps://platform.openai.com/api-keys\n\nOu edita config.lua:\nchatgpt_api_key = "sk-...""
+msgstr "Clave de API:\nhttps://platform.openai.com/api-keys\n\nOu edita config.lua:\nchatgpt_api_key = \"sk-...\""
 
 msgid "chatgpt_key_saved"
 msgstr "¡Clave API de ChatGPT guardada!"
@@ -646,3 +646,338 @@ msgstr "🔒 Modo sin spoilers: %%%d"
 
 msgid "full_book_mode_active"
 msgstr "📖 Modo libro completo"
+
+# ==============================
+# OPENAI COMPATIBLE ENDPOINT
+# ==============================
+
+msgid "menu_openai_endpoint"
+msgstr "Endpoint compatible con OpenAI"
+
+msgid "openai_endpoint_title"
+msgstr "Endpoint compatible con OpenAI"
+
+msgid "openai_endpoint_hint"
+msgstr "https://host/v1/chat/completions"
+
+msgid "openai_endpoint_desc"
+msgstr "Configura un endpoint compatible con OpenAI.\nSi introduces solo la URL base, se añadirá /chat/completions automáticamente."
+
+msgid "openai_endpoint_saved"
+msgstr "Endpoint compatible con OpenAI guardado"
+
+# ==============================
+# AI BACKGROUND AND CONTEXT
+# ==============================
+
+msgid "menu_enrich_nearby_context"
+msgstr "Enriquecer personajes con contexto cercano"
+
+msgid "menu_advanced_scan"
+msgstr "Escaneo de texto avanzado"
+
+msgid "menu_background_job"
+msgstr "Tarea de IA en segundo plano"
+
+msgid "background_job_started"
+msgstr "El análisis de IA comenzó. El lector puede pausarse durante las solicitudes de red."
+
+msgid "background_job_done"
+msgstr "Análisis de IA completo. Los datos de X-Ray están listos."
+
+msgid "background_job_failed"
+msgstr "El análisis de IA falló."
+
+msgid "background_job_retry"
+msgstr "Reintentar última tarea"
+
+msgid "background_job_fallback_metadata"
+msgstr "Reintentar como semilla ligera"
+
+msgid "background_job_cancel"
+msgstr "Cancelar tarea actual"
+
+msgid "background_job_cancelled"
+msgstr "Análisis de IA cancelado."
+
+msgid "background_job_cancel_requested"
+msgstr "Cancelación solicitada. La solicitud de red actual puede terminar primero."
+
+msgid "background_job_resume"
+msgstr "Reanudar tarea"
+
+msgid "background_job_none"
+msgstr "No hay tarea en segundo plano."
+
+msgid "background_job_view_prompt"
+msgstr "Ver prompt"
+
+msgid "background_job_prompt_not_ready"
+msgstr "El prompt aún no está listo. Aparecerá cuando empiece el escaneo y una solicitud de IA."
+
+msgid "text_extraction_diagnostics"
+msgstr "Diagnóstico de extracción de texto"
+
+msgid "menu_auto_metadata"
+msgstr "Semilla X-Ray automática al abrir libro"
+
+msgid "auto_metadata_silent"
+msgstr "Activado, silencioso"
+
+msgid "auto_metadata_visible"
+msgstr "Activado, mostrar notificaciones"
+
+msgid "auto_metadata_disabled"
+msgstr "Desactivado"
+
+msgid "auto_metadata_saved"
+msgstr "Configuración de semilla X-Ray automática guardada"
+
+msgid "menu_context_char_limit"
+msgstr "Longitud del contexto cercano"
+
+msgid "context_char_limit_desc"
+msgstr "Caracteres del contexto de lectura cercano usados para enriquecer personajes desde la posición actual. Predeterminado: 500."
+
+msgid "context_char_limit_saved"
+msgstr "Longitud del contexto cercano guardada: %d"
+
+# ==============================
+# AI Q&A
+# ==============================
+
+msgid "menu_ai_qa"
+msgstr "Preguntas a IA"
+
+msgid "ai_qa_title"
+msgstr "Preguntar a la IA"
+
+msgid "ai_qa_hint"
+msgstr "Pregunta sobre este libro o el texto seleccionado"
+
+msgid "ai_qa_selected_text_desc"
+msgstr "Texto seleccionado:\n%s"
+
+msgid "ai_qa_waiting"
+msgstr "Preguntando a %s...\n\nModelo: %s\n\nEspere."
+
+msgid "ai_qa_answer_title"
+msgstr "Respuesta de IA"
+
+msgid "ai_qa_no_question"
+msgstr "Introduce una pregunta."
+
+msgid "ai_qa_no_api_key"
+msgstr "La clave API de IA no está configurada.\n\nConfigúrala en Menú → X-Ray → Ajustes de IA."
+
+msgid "ai_qa_failed"
+msgstr "La pregunta a IA falló."
+
+msgid "ai_qa_default_selected_question"
+msgstr "Explica el texto seleccionado en el contexto de este libro."
+
+# ==============================
+# OPENAI-COMPATIBLE PROVIDERS
+# ==============================
+
+msgid "menu_openai_model"
+msgstr "Modelo compatible con OpenAI"
+
+msgid "openai_model_title"
+msgstr "Modelo compatible con OpenAI"
+
+msgid "openai_model_hint"
+msgstr "Nombre del modelo"
+
+msgid "openai_model_desc"
+msgstr "Usa el nombre exacto del modelo expuesto por tu servidor compatible con OpenAI."
+
+msgid "openai_model_saved"
+msgstr "Modelo compatible con OpenAI guardado"
+
+msgid "menu_openai_thinking"
+msgstr "Modo thinking"
+
+msgid "openai_thinking_title"
+msgstr "Modo thinking"
+
+msgid "openai_thinking_omit"
+msgstr "Omitir parámetro"
+
+msgid "openai_thinking_on"
+msgstr "Activado"
+
+msgid "openai_thinking_off"
+msgstr "Desactivado"
+
+msgid "openai_thinking_omitted"
+msgstr "El parámetro thinking se omitirá"
+
+msgid "openai_thinking_enabled"
+msgstr "Modo thinking activado"
+
+msgid "openai_thinking_disabled"
+msgstr "Modo thinking desactivado"
+
+msgid "menu_openai_effort"
+msgstr "Esfuerzo thinking"
+
+msgid "openai_effort_title"
+msgstr "Esfuerzo thinking"
+
+msgid "openai_effort_saved"
+msgstr "Esfuerzo thinking guardado: %s"
+
+msgid "provider_selected"
+msgstr "%s seleccionado"
+
+msgid "gemini_model_saved"
+msgstr "Modelo Gemini guardado"
+
+msgid "gemini_custom_model"
+msgstr "Modelo Gemini personalizado"
+
+msgid "menu_custom_providers"
+msgstr "Providers personalizados"
+
+msgid "custom_provider_add"
+msgstr "Añadir provider personalizado"
+
+msgid "custom_provider_edit"
+msgstr "Editar provider"
+
+msgid "custom_provider_saved"
+msgstr "Provider guardado"
+
+msgid "custom_provider_deleted"
+msgstr "Provider eliminado"
+
+msgid "custom_provider_editor_desc"
+msgstr "Introduce campos separados por |: Nombre|Endpoint|Modelo|APIKey|thinking(omit/enabled/disabled)|effort(high/max)"
+
+msgid "analysis_mode_title"
+msgstr "Modo de análisis de IA"
+
+msgid "analysis_mode_metadata"
+msgstr "Modo ligero (solo título)"
+
+msgid "analysis_mode_local_candidates"
+msgstr "Mejora con candidatos locales"
+
+msgid "analysis_mode_chunked"
+msgstr "Mejora con texto por bloques"
+
+# ==============================
+# AI Q&A FOLLOW-UP AND CHARACTER MERGE
+# ==============================
+
+msgid "menu_gemini_settings"
+msgstr "Ajustes de Gemini"
+
+msgid "menu_chatgpt_settings"
+msgstr "Ajustes de ChatGPT"
+
+msgid "menu_chatgpt_model"
+msgstr "Modelo de ChatGPT"
+
+msgid "chatgpt_model_title"
+msgstr "Modelo de ChatGPT"
+
+msgid "chatgpt_model_hint"
+msgstr "Nombre del modelo"
+
+msgid "chatgpt_model_desc"
+msgstr "Nombre del modelo oficial de OpenAI."
+
+msgid "chatgpt_model_saved"
+msgstr "Modelo de ChatGPT guardado"
+
+msgid "menu_openai_compatible_settings"
+msgstr "Ajustes compatibles con OpenAI"
+
+msgid "menu_openai_compatible_key"
+msgstr "Clave API compatible con OpenAI"
+
+msgid "openai_compatible_key_title"
+msgstr "Clave API compatible con OpenAI"
+
+msgid "openai_compatible_key_hint"
+msgstr "sk-..."
+
+msgid "openai_compatible_key_desc"
+msgstr "Clave API para el endpoint compatible con OpenAI configurado."
+
+msgid "openai_compatible_key_saved"
+msgstr "Clave API compatible con OpenAI guardada"
+
+msgid "menu_ai_qa_result"
+msgstr "Ultima respuesta de IA"
+
+msgid "ai_qa_no_answer"
+msgstr "Aun no hay una respuesta de IA disponible."
+
+msgid "ai_qa_actions_title"
+msgstr "Respuesta de IA lista"
+
+msgid "ai_qa_view_answer"
+msgstr "Ver respuesta"
+
+msgid "ai_qa_follow_up"
+msgstr "Preguntar de nuevo"
+
+msgid "ai_qa_follow_up_hint"
+msgstr "Haz una pregunta de seguimiento"
+
+msgid "ai_qa_add_character"
+msgstr "Agregar a personajes"
+
+msgid "ai_job_started"
+msgstr "Tarea de IA iniciada: %s / %s"
+
+msgid "ai_job_running"
+msgstr "Ya hay una tarea de IA en ejecucion."
+
+msgid "ai_job_start_failed"
+msgstr "No se pudo iniciar la tarea de IA."
+
+msgid "ai_job_result_ready"
+msgstr "El resultado de IA esta listo."
+
+msgid "ai_job_cancel"
+msgstr "Cancelar tarea de IA"
+
+msgid "ai_job_cancelled"
+msgstr "Tarea de IA cancelada."
+
+msgid "ai_character_extract_failed"
+msgstr "No se pudo extraer JSON de personaje."
+
+msgid "ai_character_confirm_title"
+msgstr "Agregar personaje?"
+
+msgid "ai_character_conflict_with"
+msgstr "Posible conflicto con personaje existente: %s"
+
+msgid "ai_character_merge_empty"
+msgstr "Combinar campos vacios"
+
+msgid "ai_character_overwrite_fields"
+msgstr "Sobrescribir campos seleccionados"
+
+msgid "ai_character_add_new"
+msgstr "Agregar como personaje nuevo"
+
+msgid "ai_character_saved"
+msgstr "Personaje guardado"
+
+msgid "aliases"
+msgstr "Alias"
+
+msgid "evidence"
+msgstr "Evidencia"
+
+msgid "confidence"
+msgstr "Confianza"
+
+msgid "close"
+msgstr "Cerrar"

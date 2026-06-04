@@ -798,3 +798,338 @@ msgstr "🔒 Spoiler-free Mode: %%%d"
 
 msgid "full_book_mode_active"
 msgstr "📖 Full Mode"
+
+# ==============================
+# OPENAI COMPATIBLE ENDPOINT
+# ==============================
+
+msgid "menu_openai_endpoint"
+msgstr "OpenAI Compatible Endpoint"
+
+msgid "openai_endpoint_title"
+msgstr "OpenAI Compatible Endpoint"
+
+msgid "openai_endpoint_hint"
+msgstr "https://host/v1/chat/completions"
+
+msgid "openai_endpoint_desc"
+msgstr "Set a custom OpenAI-compatible endpoint.\nIf you enter only a base URL, /chat/completions is appended automatically."
+
+msgid "openai_endpoint_saved"
+msgstr "OpenAI-compatible endpoint saved"
+
+# ==============================
+# AI Q&A
+# ==============================
+
+msgid "menu_ai_qa"
+msgstr "AI Q&A"
+
+msgid "ai_qa_title"
+msgstr "Ask AI"
+
+msgid "ai_qa_hint"
+msgstr "Ask about this book or selected text"
+
+msgid "ai_qa_selected_text_desc"
+msgstr "Selected text:\n%s"
+
+msgid "ai_qa_waiting"
+msgstr "Asking %s...\n\nModel: %s\n\nPlease wait."
+
+msgid "ai_qa_answer_title"
+msgstr "AI Answer"
+
+msgid "ai_qa_no_question"
+msgstr "Please enter a question."
+
+msgid "ai_qa_no_api_key"
+msgstr "AI API key is not set.\n\nSet it in Menu → X-Ray → AI Settings."
+
+msgid "ai_qa_failed"
+msgstr "AI Q&A failed."
+
+msgid "ai_qa_default_selected_question"
+msgstr "Explain the selected text in the context of this book."
+
+# ==============================
+# AI BACKGROUND AND CONTEXT
+# ==============================
+
+msgid "menu_enrich_nearby_context"
+msgstr "Enrich characters from nearby context"
+
+msgid "menu_advanced_scan"
+msgstr "Advanced text scan"
+
+msgid "menu_background_job"
+msgstr "Background AI job"
+
+msgid "background_job_started"
+msgstr "AI analysis started. The reader may pause during network requests."
+
+msgid "background_job_done"
+msgstr "AI analysis complete. X-Ray data is ready."
+
+msgid "background_job_failed"
+msgstr "AI analysis failed."
+
+msgid "background_job_retry"
+msgstr "Retry last job"
+
+msgid "background_job_fallback_metadata"
+msgstr "Retry as light seed"
+
+msgid "background_job_cancel"
+msgstr "Cancel current job"
+
+msgid "background_job_cancelled"
+msgstr "AI analysis cancelled."
+
+msgid "background_job_cancel_requested"
+msgstr "Cancel requested. The current network request may finish first."
+
+msgid "background_job_resume"
+msgstr "Resume job"
+
+msgid "background_job_none"
+msgstr "No background job found."
+
+msgid "background_job_view_prompt"
+msgstr "View prompt"
+
+msgid "background_job_prompt_not_ready"
+msgstr "Prompt is not ready yet. It will appear after scanning starts an AI request."
+
+msgid "text_extraction_diagnostics"
+msgstr "Text extraction diagnostics"
+
+msgid "menu_auto_metadata"
+msgstr "Auto X-Ray seed on book open"
+
+msgid "auto_metadata_silent"
+msgstr "On, silent"
+
+msgid "auto_metadata_visible"
+msgstr "On, show notifications"
+
+msgid "auto_metadata_disabled"
+msgstr "Off"
+
+msgid "auto_metadata_saved"
+msgstr "Auto X-Ray seed setting saved"
+
+msgid "menu_context_char_limit"
+msgstr "Nearby context length"
+
+msgid "context_char_limit_desc"
+msgstr "Characters of nearby reading context used when enriching characters from the current position. Default: 500."
+
+msgid "context_char_limit_saved"
+msgstr "Nearby context length saved: %d"
+
+# ==============================
+# OPENAI-COMPATIBLE PROVIDERS
+# ==============================
+
+msgid "menu_openai_model"
+msgstr "OpenAI-compatible model"
+
+msgid "openai_model_title"
+msgstr "OpenAI-compatible model"
+
+msgid "openai_model_hint"
+msgstr "Model name"
+
+msgid "openai_model_desc"
+msgstr "Use the exact model name exposed by your OpenAI-compatible server."
+
+msgid "openai_model_saved"
+msgstr "OpenAI-compatible model saved"
+
+msgid "menu_openai_thinking"
+msgstr "Thinking mode"
+
+msgid "openai_thinking_title"
+msgstr "Thinking mode"
+
+msgid "openai_thinking_omit"
+msgstr "Omit parameter"
+
+msgid "openai_thinking_on"
+msgstr "Enabled"
+
+msgid "openai_thinking_off"
+msgstr "Disabled"
+
+msgid "openai_thinking_omitted"
+msgstr "Thinking parameter will be omitted"
+
+msgid "openai_thinking_enabled"
+msgstr "Thinking mode enabled"
+
+msgid "openai_thinking_disabled"
+msgstr "Thinking mode disabled"
+
+msgid "menu_openai_effort"
+msgstr "Thinking effort"
+
+msgid "openai_effort_title"
+msgstr "Thinking effort"
+
+msgid "openai_effort_saved"
+msgstr "Thinking effort saved: %s"
+
+msgid "provider_selected"
+msgstr "%s selected"
+
+msgid "gemini_model_saved"
+msgstr "Gemini model saved"
+
+msgid "gemini_custom_model"
+msgstr "Custom Gemini model"
+
+msgid "menu_custom_providers"
+msgstr "Custom providers"
+
+msgid "custom_provider_add"
+msgstr "Add custom provider"
+
+msgid "custom_provider_edit"
+msgstr "Edit provider"
+
+msgid "custom_provider_saved"
+msgstr "Provider saved"
+
+msgid "custom_provider_deleted"
+msgstr "Provider deleted"
+
+msgid "custom_provider_editor_desc"
+msgstr "Enter fields separated by | as: Name|Endpoint|Model|APIKey|thinking(omit/enabled/disabled)|effort(high/max)"
+
+msgid "analysis_mode_title"
+msgstr "AI analysis mode"
+
+msgid "analysis_mode_metadata"
+msgstr "Light mode (title only)"
+
+msgid "analysis_mode_local_candidates"
+msgstr "Local candidate boost"
+
+msgid "analysis_mode_chunked"
+msgstr "Chunked text boost"
+
+# ==============================
+# AI Q&A FOLLOW-UP AND CHARACTER MERGE
+# ==============================
+
+msgid "menu_gemini_settings"
+msgstr "Gemini settings"
+
+msgid "menu_chatgpt_settings"
+msgstr "ChatGPT settings"
+
+msgid "menu_chatgpt_model"
+msgstr "ChatGPT model"
+
+msgid "chatgpt_model_title"
+msgstr "ChatGPT model"
+
+msgid "chatgpt_model_hint"
+msgstr "Model name"
+
+msgid "chatgpt_model_desc"
+msgstr "Official OpenAI model name."
+
+msgid "chatgpt_model_saved"
+msgstr "ChatGPT model saved"
+
+msgid "menu_openai_compatible_settings"
+msgstr "OpenAI-compatible settings"
+
+msgid "menu_openai_compatible_key"
+msgstr "OpenAI-compatible API key"
+
+msgid "openai_compatible_key_title"
+msgstr "OpenAI-compatible API key"
+
+msgid "openai_compatible_key_hint"
+msgstr "sk-..."
+
+msgid "openai_compatible_key_desc"
+msgstr "API key for the configured OpenAI-compatible endpoint."
+
+msgid "openai_compatible_key_saved"
+msgstr "OpenAI-compatible API key saved"
+
+msgid "menu_ai_qa_result"
+msgstr "Last AI answer"
+
+msgid "ai_qa_no_answer"
+msgstr "No AI answer is available yet."
+
+msgid "ai_qa_actions_title"
+msgstr "AI answer ready"
+
+msgid "ai_qa_view_answer"
+msgstr "View answer"
+
+msgid "ai_qa_follow_up"
+msgstr "Follow up"
+
+msgid "ai_qa_follow_up_hint"
+msgstr "Ask a follow-up question"
+
+msgid "ai_qa_add_character"
+msgstr "Add to characters"
+
+msgid "ai_job_started"
+msgstr "AI task started: %s / %s"
+
+msgid "ai_job_running"
+msgstr "AI task is already running."
+
+msgid "ai_job_start_failed"
+msgstr "Could not start AI task."
+
+msgid "ai_job_result_ready"
+msgstr "AI result is ready."
+
+msgid "ai_job_cancel"
+msgstr "Cancel AI task"
+
+msgid "ai_job_cancelled"
+msgstr "AI task cancelled."
+
+msgid "ai_character_extract_failed"
+msgstr "Could not extract character JSON."
+
+msgid "ai_character_confirm_title"
+msgstr "Add character?"
+
+msgid "ai_character_conflict_with"
+msgstr "Possible conflict with existing character: %s"
+
+msgid "ai_character_merge_empty"
+msgstr "Merge empty fields"
+
+msgid "ai_character_overwrite_fields"
+msgstr "Overwrite selected fields"
+
+msgid "ai_character_add_new"
+msgstr "Add as new character"
+
+msgid "ai_character_saved"
+msgstr "Character saved"
+
+msgid "aliases"
+msgstr "Aliases"
+
+msgid "evidence"
+msgstr "Evidence"
+
+msgid "confidence"
+msgstr "Confidence"
+
+msgid "close"
+msgstr "Close"

@@ -1,0 +1,1135 @@
+# Chinese (Simplified) translation for X-Ray Plugin
+# Copyright (C) 2025
+# This file is distributed under the same license as the X-Ray package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: X-Ray 1.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-11-17 12:00+0000\n"
+"PO-Revision-Date: 2025-11-17 12:00+0000\n"
+"Last-Translator: 0zd3m1r\n"
+"Language-Team: Chinese (Simplified)\n"
+"Language: zh\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# ==============================
+# MENU ITEMS
+# ==============================
+
+msgid "menu_xray"
+msgstr "X-Ray"
+
+msgid "menu_characters"
+msgstr "角色"
+
+msgid "menu_chapter_characters"
+msgstr "本章角色"
+
+msgid "menu_character_notes"
+msgstr "我的角色笔记"
+
+msgid "menu_timeline"
+msgstr "时间线"
+
+msgid "menu_historical_figures"
+msgstr "历史人物"
+
+msgid "menu_locations"
+msgstr "地点"
+
+msgid "menu_author_info"
+msgstr "作者信息"
+
+msgid "menu_summary"
+msgstr "摘要"
+
+msgid "menu_themes"
+msgstr "主题"
+
+msgid "menu_fetch_ai"
+msgstr "获取 AI 数据"
+
+msgid "menu_ai_settings"
+msgstr "AI 设置"
+
+msgid "menu_clear_cache"
+msgstr "清除缓存"
+
+msgid "menu_xray_mode"
+msgstr "X-Ray 模式："
+
+msgid "menu_language"
+msgstr "语言"
+
+msgid "menu_about"
+msgstr "关于"
+
+# ==============================
+# AI SETTINGS & PROVIDERS
+# ==============================
+
+msgid "menu_gemini_key"
+msgstr "Google Gemini API Key"
+
+msgid "menu_gemini_model"
+msgstr "Select Gemini Model"
+
+msgid "menu_chatgpt_key"
+msgstr "ChatGPT API Key"
+
+msgid "menu_provider_select"
+msgstr "Select AI Provider"
+
+msgid "gemini_model_title"
+msgstr "Select Gemini Model"
+
+msgid "gemini_model_flash"
+msgstr "Fastest + Free"
+
+msgid "gemini_model_pro"
+msgstr "Balanced + Powerful"
+
+msgid "gemini_model_flash_15"
+msgstr "Fast + Efficient"
+
+msgid "unknown_model"
+msgstr "Unknown model."
+
+msgid "model_selected"
+msgstr "Model selected"
+
+msgid "gemini_model_flash_info"
+msgstr "Model: Gemini 2.5 Flash\n\nFastest and free model selected!\n\nFeatures:\n• Ultra fast response\n• Free to use"
+
+msgid "gemini_model_pro_info"
+msgstr "Model: Gemini 2.5 Pro\n\nPowerful model selected!\n\nFeatures:\n• High quality\n• Balanced speed\n• Complex analysis"
+
+msgid "gemini_model_3_pro_info"
+msgstr "Model: Gemini 3 Pro\n\nNewest and most powerful model selected!"
+
+# ==============================
+# STATUS MESSAGES
+# ==============================
+
+msgid "xray_mode_active"
+msgstr "开启"
+
+msgid "xray_mode_inactive"
+msgstr "关闭"
+
+msgid "events"
+msgstr "events"
+
+# ==============================
+# INFO MESSAGES
+# ==============================
+
+msgid "no_character_data"
+msgstr "No character data yet. Please use 'Fetch AI Data' first."
+
+msgid "no_char_data_fetch"
+msgstr "No character info yet.\n\nPlease fetch data from AI first."
+
+msgid "no_location_data"
+msgstr "No location data yet. Please use 'Fetch AI Data' first."
+
+msgid "no_author_data"
+msgstr "No author info yet. Please use 'Fetch AI Data' first."
+
+msgid "no_summary_data"
+msgstr "No summary data yet. Please use 'Fetch AI Data' first."
+
+msgid "no_theme_data"
+msgstr "No theme data yet. Please use 'Fetch AI Data' first."
+
+msgid "no_timeline_data"
+msgstr "No timeline data yet.\n\nPlease use 'Fetch AI Data' first.\n\nAI will show key events in\nchronological order."
+
+msgid "no_historical_data"
+msgstr "No historical figure data yet.\n\nPlease use 'Fetch AI Data' first.\n\nAI will detect real historical\nfigures mentioned in the book."
+
+# ==============================
+# AUTO-LOAD & CACHE
+# ==============================
+
+msgid "xray_ready"
+msgstr "X-Ray ready and active!"
+
+msgid "characters_loaded"
+msgstr "characters"
+
+msgid "locations_loaded"
+msgstr "locations"
+
+msgid "themes_loaded"
+msgstr "themes"
+
+msgid "no_cache_found"
+msgstr "Cache not found"
+
+msgid "checking_cache"
+msgstr "Loaded from cache!"
+
+msgid "cache_verify"
+msgstr "Data already exists for this book.\nIf you want to re-fetch, you must clear it first.\n\nPath: Menu → X-Ray → Clear Cache"
+
+msgid "cache_saved"
+msgstr "Saved to cache!"
+
+msgid "cache_save_failed"
+msgstr "Failed to save cache"
+
+msgid "cache_clear_confirm"
+msgstr "Clear Cache Confirmation\n\nIf you clear the cache:\n\n• All character info will be deleted\n• Timeline will be deleted\n• Historical figures will be deleted\n• Location and theme info will be deleted\n• Author info will be deleted\n\nYou will need to fetch data from AI again.\n\nAre you sure you want to clear the cache?"
+
+msgid "yes_clear"
+msgstr "Yes, Clear"
+
+msgid "cancel"
+msgstr "Cancel"
+
+msgid "cache_cleared"
+msgstr "Cache cleared!\n\nYou can now fetch new data:\nMenu → X-Ray → Fetch AI Data"
+
+msgid "cache_not_found"
+msgstr "Cache not found or could not be cleared"
+
+# ==============================
+# CHARACTER DETAILS
+# ==============================
+
+msgid "character_name"
+msgstr "Character:"
+
+msgid "description"
+msgstr "Description:"
+
+msgid "role"
+msgstr "Role:"
+
+msgid "gender"
+msgstr "Gender:"
+
+msgid "occupation"
+msgstr "Occupation:"
+
+msgid "not_specified"
+msgstr "Not specified"
+
+msgid "no_description"
+msgstr "No description"
+
+msgid "unnamed_character"
+msgstr "Unnamed Character"
+
+msgid "unknown_character"
+msgstr "Unknown Character"
+
+msgid "gender_male"
+msgstr "Male"
+
+msgid "gender_female"
+msgstr "Female"
+
+# ==============================
+# AI FETCH & STATUS
+# ==============================
+
+msgid "book_title"
+msgstr "Book:"
+
+msgid "characters_count"
+msgstr "Characters:"
+
+msgid "locations_count"
+msgstr "Locations:"
+
+msgid "themes_count"
+msgstr "Themes:"
+
+msgid "events_count"
+msgstr "Events:"
+
+msgid "historical_count"
+msgstr "Historical Figures:"
+
+msgid "cache_age"
+msgstr "Cache age:"
+
+msgid "days_old"
+msgstr "days"
+
+msgid "unlimited_valid"
+msgstr "Valid indefinitely!"
+
+msgid "fetch_new_data"
+msgstr "To fetch new data:\nMenu → X-Ray → Clear Cache"
+
+msgid "no_api_key"
+msgstr "AI API Key not set!\n\nEnter API key in:\nMenu → X-Ray → AI Settings"
+
+msgid "fetching_ai"
+msgstr "Fetching data from AI...\n\n"
+
+msgid "fetching_model"
+msgstr "Model: "
+
+msgid "fetching_wait"
+msgstr "⏳ Please wait...\nThis process may take 10-30 seconds."
+
+msgid "dont_touch"
+msgstr "Do not touch the screen."
+
+msgid "ai_fetch_failed"
+msgstr "Failed to fetch data from AI!\n\nPossible reasons:\n• Invalid API key\n• No internet connection\n• API limit exceeded"
+
+msgid "ai_fetch_complete"
+msgstr ""
+"✅ Successfully fetched from %s!\n"
+"\n"
+"%s\n"
+"Author: %s\n"
+"\n"
+"%d characters\n"
+"%d locations\n"
+"%d themes\n"
+"%d events\n"
+"%d historical figures\n"
+"\n"
+"%s"
+
+# ==============================
+# X-RAY MODE & SEARCH
+# ==============================
+
+msgid "xray_mode_no_data"
+msgstr "Fetch data first for X-Ray Mode!\n\nMenu → X-Ray → Fetch AI Data"
+
+msgid "xray_mode_enabled"
+msgstr "X-Ray Mode Active!\n\nNote: Text selection feature\nis currently disabled.\n\nTo search characters:\nMenu → X-Ray → Characters → Search"
+
+msgid "xray_mode_disabled"
+msgstr "X-Ray Mode Disabled"
+
+msgid "search_character"
+msgstr "Search Character..."
+
+msgid "search_character_title"
+msgstr "Search Character"
+
+msgid "search_hint"
+msgstr "Type name (e.g. Stavrogin)"
+
+msgid "search_button"
+msgstr "Search"
+
+msgid "character_not_found"
+msgstr "Character not found: %s\n\nHint: Type part of the name"
+
+# ==============================
+# TIMELINE & CHAPTER
+# ==============================
+
+msgid "timeline_event"
+msgstr "Event #%d"
+
+msgid "chapter"
+msgstr "Chapter:"
+
+msgid "characters_involved"
+msgstr "Characters:"
+
+msgid "importance"
+msgstr "Importance:"
+
+msgid "analyzing_chapter"
+msgstr "Analyzing chapter...\n\nPlease wait"
+
+msgid "chapter_text_error"
+msgstr "Could not retrieve chapter text"
+
+msgid "no_characters_in_chapter"
+msgstr "No characters found in this chapter.\n\nChapter: %s"
+
+msgid "this_chapter"
+msgstr "This Chapter"
+
+msgid "chapter_chars_title"
+msgstr "Character"
+
+# ==============================
+# CHARACTER NOTES
+# ==============================
+
+msgid "character_notes_title"
+msgstr "Character Notes (%d notes)"
+
+msgid "add_note"
+msgstr "Add note"
+
+msgid "note_saved"
+msgstr "Note saved!\n\n%s"
+
+msgid "note_deleted"
+msgstr "Note deleted!\n\n%s"
+
+msgid "add_note_title"
+msgstr "Add note for %s"
+
+msgid "note_hint"
+msgstr "Your note about the character..."
+
+msgid "save"
+msgstr "Save"
+
+msgid "delete"
+msgstr "Delete"
+
+# ==============================
+# QUICK MENU
+# ==============================
+
+msgid "quick_menu_title"
+msgstr "X-Ray 快捷菜单"
+
+msgid "fetch_data"
+msgstr "Fetch AI Data"
+
+# ==============================
+# API KEYS
+# ==============================
+
+msgid "gemini_key_title"
+msgstr "Google Gemini API Key"
+
+msgid "gemini_key_hint"
+msgstr "API key"
+
+msgid "gemini_key_desc"
+msgstr "Free API key:\nhttps://makersuite.google.com/app/apikey\n\nOr edit config.lua:\ngemini_api_key = \"AIzaSy...\""
+
+msgid "testing_key"
+msgstr "Testing API key..."
+
+msgid "gemini_key_saved"
+msgstr "Gemini API Key saved!"
+
+msgid "key_test_failed"
+msgstr "API Key saved but test failed!\n\nError: %s\n\nPlease check your API key."
+
+msgid "chatgpt_key_title"
+msgstr "ChatGPT API Key"
+
+msgid "chatgpt_key_hint"
+msgstr "sk-..."
+
+msgid "chatgpt_key_desc"
+msgstr "API key:\nhttps://platform.openai.com/api-keys\n\nOr edit config.lua:\nchatgpt_api_key = \"sk-...\""
+
+msgid "chatgpt_key_saved"
+msgstr "ChatGPT API Key saved!"
+
+# ==============================
+# PROVIDER SELECTION
+# ==============================
+
+msgid "provider_select_title"
+msgstr "Select AI Provider"
+
+msgid "gemini_selected"
+msgstr "Google Gemini selected"
+
+msgid "chatgpt_selected"
+msgstr "ChatGPT selected"
+
+msgid "set_key_first"
+msgstr "Set API key first"
+
+# ==============================
+# EXTRA TITLES
+# ==============================
+
+msgid "summary_title"
+msgstr "Book Summary"
+
+msgid "themes_title"
+msgstr "Book Themes"
+
+msgid "hist_bio"
+msgstr "Biography"
+
+msgid "hist_importance"
+msgstr "Importance in Book"
+
+msgid "hist_context"
+msgstr "Context in Book"
+
+# ==============================
+# ABOUT
+# ==============================
+
+msgid "about_title"
+msgstr "X-Ray Plugin"
+
+msgid "about_text"
+msgstr ""
+"X-Ray Plugin\n"
+"═══════════════════════════════\n"
+"\n"
+"WHAT DOES IT DO?\n"
+"Enhances your books just like Amazon Kindle X-Ray!\n"
+"Uses AI to automatically extract characters, locations,\n"
+"historical context, and more.\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"FEATURES:\n"
+"\n"
+"Smart Menus\n"
+"• Live counters on every menu item\n"
+"• e.g. Characters (12), Locations (8)\n"
+"\n"
+"Multi-Language Support\n"
+"• Turkish and English interface\n"
+"• Language-specific data fetching from AI\n"
+"• Easily add new languages\n"
+"\n"
+"Advanced Historical Analysis\n"
+"• Captures direct references\n"
+"• Detects indirect references\n"
+"• Finds philosophical and intellectual contexts\n"
+"\n"
+"Better Feedback\n"
+"• AI fetch time notifications\n"
+"• Detailed progress messages\n"
+"• Cache status reports\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"ALL FEATURES:\n"
+"\n"
+"AI Integration\n"
+"• Google Gemini support (FREE!)\n"
+"• ChatGPT support\n"
+"• Smart JSON parsing\n"
+"• Error compensation mechanism\n"
+"\n"
+"Character Management\n"
+"• Automatic character extraction\n"
+"• Detailed character profiles\n"
+"• Gender, occupation, role info\n"
+"• Character search feature\n"
+"• Personal note-taking system\n"
+"\n"
+"Chapter Analysis\n"
+"• Show current chapter characters instantly\n"
+"• Character occurrence frequency\n"
+"• Chapter-based filtering\n"
+"\n"
+"Timeline\n"
+"• Chronological list of key events\n"
+"• Event-character association\n"
+"• Spoiler-free descriptions\n"
+"\n"
+"Historical Figures\n"
+"• Detect real historical figures\n"
+"• Biographical information\n"
+"• Context within the book\n"
+"• Birth-death dates\n"
+"\n"
+"Locations\n"
+"• Important locations\n"
+"• Location descriptions\n"
+"• Importance in the story\n"
+"\n"
+"Themes and Summary\n"
+"• List main themes\n"
+"• Spoiler-free summary\n"
+"• Author biography\n"
+"\n"
+"Cache System\n"
+"• Automatic data saving\n"
+"• Indefinitely valid\n"
+"• Offline use\n"
+"• Separate cache per book\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"QUICK START:\n"
+"\n"
+"1. Get API Key\n"
+"Menu → X-Ray → AI Settings\n"
+"→ Google Gemini API Key\n"
+"(Free: makersuite.google.com)\n"
+"\n"
+"2. Fetch Data\n"
+"Menu → X-Ray → Fetch AI Data\n"
+"(Takes 10-15 seconds for the first time)\n"
+"\n"
+"3. Explore!\n"
+"• Characters: See all characters\n"
+"• This Chapter: Characters in the current chapter\n"
+"• Timeline: Follow events\n"
+"• Historical Figures: Real historical figures\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"SHORTCUTS:\n"
+"\n"
+"Alt + X : Quick X-Ray menu\n"
+"Menu → X-Ray : Full menu\n"
+"Long press Menu : Quick menu\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"TIPS:\n"
+"\n"
+"• Cache is created once, used forever\n"
+"• Internet is only needed for the first fetch\n"
+"• Character notes are saved per book\n"
+"• Language change applies immediately\n"
+"• Gemini Flash model is free and fast\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"TECHNICAL INFO:\n"
+"\n"
+"Cache Location:\n"
+"~/.config/koreader/cache/xray/\n"
+"\n"
+"Settings Location:\n"
+"~/.config/koreader/settings/xray/\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"EXAMPLE SCENARIOS:\n"
+"\n"
+"Reading Demons (Dostoevsky):\n"
+"✓ 15+ characters detected automatically\n"
+"✓ Historical figures like Sergei Nechayev added\n"
+"✓ 1860s Russia socialist movement explained\n"
+"✓ First appearances of characters marked\n"
+"\n"
+"Reading War and Peace (Tolstoy):\n"
+"✓ 100+ characters organized\n"
+"✓ Historical figures like Napoleon, Kutuzov\n"
+"✓ Events like Battle of Borodino in timeline\n"
+"✓ Locations like Moscow, Petersburg detailed\n"
+"\n"
+"Reading 1984 (Orwell):\n"
+"✓ Winston, Julia, O'Brien characters\n"
+"✓ Dystopian themes listed\n"
+"• Chapter by chapter character tracking\n"
+"• Analysis with personal notes\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"FAQ:\n"
+"\n"
+"Q: Is the API key free?\n"
+"A: Yes! Gemini API has a free tier.\n"
+"\n"
+"Q: Is internet always required?\n"
+"A: No, only for the first data fetch.\n"
+"\n"
+"Q: Where does the data come from?\n"
+"A: From Google Gemini AI, based on the book title.\n"
+"\n"
+"Q: Does it give spoilers?\n"
+"A: No, AI is trained to avoid spoilers.\n"
+"\n"
+"Q: Which languages are supported?\n"
+"A: Currently Turkish and English. More can be added.\n"
+"\n"
+"Q: How do I clear cache?\n"
+"A: Menu → X-Ray → Clear Cache\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"FEEDBACK:\n"
+"\n"
+"Share your suggestions and bug reports\n"
+"on GitHub!\n"
+"\n"
+"═══════════════════════════════\n"
+"\n"
+"Happy reading!"
+
+# ==============================
+# LANGUAGE SELECTION
+# ==============================
+
+msgid "language_title"
+msgstr "选择语言"
+
+msgid "language_turkish"
+msgstr "土耳其语"
+
+msgid "language_english"
+msgstr "英语"
+
+msgid "lang_changed_tr"
+msgstr "Language: Turkish"
+
+msgid "lang_changed_en"
+msgstr "Language: English"
+
+msgid "language_changed"
+msgstr "语言已切换：简体中文"
+
+msgid "please_restart"
+msgstr "请关闭并重新打开书籍，\n以完全应用更改。"
+
+# ==============================
+# PRESERVED FROM ORIGINAL PO (MISSING IN LUA)
+# ==============================
+
+msgid "language_name"
+msgstr "简体中文"
+
+msgid "wifi_required"
+msgstr "Internet connection required!\n\nDo you want to turn on Wi-Fi to fetch AI data?"
+
+msgid "network_offline_prompt"
+msgstr "Internet connection required!\n\nDo you want to turn on Wi-Fi to fetch AI data?"
+
+msgid "turn_on_wifi"
+msgstr "Turn on Wi-Fi"
+
+msgid "fetch_cancelled"
+msgstr "The fetch has been cancelled."
+
+msgid "wifi_connecting"
+msgstr "Connecting to Wi-Fi...\n\nPlease wait."
+
+msgid "wifi_connected"
+msgstr "Connection successful!\n\nFetching AI data..."
+
+msgid "error_503"
+msgstr "Gemini API is overloaded!\n\nThe model is currently receiving too many requests.\n\nPlease try again in a few minutes.\n\nTip: Try a different model in config.lua:\ngemini_model = 'gemini-2.0-flash-exp'"
+
+msgid "error_429"
+msgstr "Too many requests!\n\nYou have reached the API rate limit.\n\nPlease wait a few minutes and try again."
+
+msgid "error_404"
+msgstr "Model not found!\n\nThe selected model does not exist.\n\nChange the model in config.lua:\ngemini_model = 'gemini-2.5-flash'"
+
+msgid "error_400"
+msgstr "Bad request!\n\nCheck your API key or model settings."
+
+msgid "ai_fallback_unnamed_character"
+msgstr "Unnamed Character"
+
+msgid "ai_fallback_no_description"
+msgstr "No description"
+
+msgid "ai_fallback_not_specified"
+msgstr "Not specified"
+
+msgid "ai_fallback_unnamed_location"
+msgstr "Unnamed Location"
+
+msgid "ai_fallback_unnamed_person"
+msgstr "Unnamed Person"
+
+msgid "ai_fallback_no_biography"
+msgstr "No biography"
+
+msgid "ai_fallback_chapter"
+msgstr "Chapter"
+
+msgid "ai_fallback_no_event_description"
+msgstr "No event description"
+
+msgid "ai_fallback_unknown_book"
+msgstr "Unknown Book"
+
+msgid "ai_fallback_unknown_author"
+msgstr "Unknown Author"
+
+msgid "ok"
+msgstr "OK"
+
+msgid "menu_fetch_full"
+msgstr "📚 Fetch AI Data (Full Book)"
+
+msgid "menu_fetch_progress"
+msgstr "📖 Up to Current Page (SPOILER-free)"
+
+msgid "progress_warning_low"
+msgstr "📖 You haven't progressed much yet (%%%d)\n\nContinue anyway?"
+
+msgid "progress_error"
+msgstr "⚠️ Could not get reading progress!\n\nAnalyze full book instead?"
+
+msgid "error_info"
+msgstr "❌ Error Occurred!"
+
+msgid "error_no_network"
+msgstr "📡 No internet connection!\n\nPlease check your Wi-Fi connection."
+
+msgid "error_network_timeout"
+msgstr "⏱️ Connection timed out!\n\nCheck your internet connection and try again."
+
+msgid "error_invalid_api_key"
+msgstr "🔑 Invalid API key!\n\nPlease check your API key."
+
+msgid "error_unknown"
+msgstr "❌ Unknown error!\n\nPlease try again."
+
+msgid "error_filtered"
+msgstr "Content was filtered."
+
+msgid "spoiler_preference_title"
+msgstr "Spoiler Preference"
+
+msgid "spoiler_free_option"
+msgstr "🔒 Spoiler-free Mode (Up to %%%d of the book's)"
+
+msgid "full_book_option"
+msgstr "📖 Full Mode"
+
+msgid "spoiler_free_mode"
+msgstr "🔒 Spoiler-free Mode: %%%d"
+
+msgid "full_book_mode_active"
+msgstr "📖 Full Mode"
+
+# ==============================
+# OPENAI COMPATIBLE ENDPOINT
+# ==============================
+
+msgid "menu_openai_endpoint"
+msgstr "OpenAI 兼容端点"
+
+msgid "openai_endpoint_title"
+msgstr "OpenAI 兼容端点"
+
+msgid "openai_endpoint_hint"
+msgstr "https://host/v1/chat/completions"
+
+msgid "openai_endpoint_desc"
+msgstr "设置自定义 OpenAI 兼容端点。\n如果只输入基础 URL，将自动追加 /chat/completions。"
+
+msgid "openai_endpoint_saved"
+msgstr "OpenAI 兼容端点已保存"
+
+# ==============================
+# AI Q&A
+# ==============================
+
+msgid "menu_ai_qa"
+msgstr "AI 问答"
+
+msgid "ai_qa_title"
+msgstr "询问 AI"
+
+msgid "ai_qa_hint"
+msgstr "询问这本书或选中文本"
+
+msgid "ai_qa_selected_text_desc"
+msgstr "选中文本：\n%s"
+
+msgid "ai_qa_waiting"
+msgstr "正在询问 %s...\n\n模型：%s\n\n请稍候。"
+
+msgid "ai_qa_answer_title"
+msgstr "AI 回答"
+
+msgid "ai_qa_no_question"
+msgstr "请输入一个问题。"
+
+msgid "ai_qa_no_api_key"
+msgstr "尚未设置 AI API Key。\n\n请在菜单 → X-Ray → AI 设置中配置。"
+
+msgid "ai_qa_failed"
+msgstr "AI 问答失败。"
+
+msgid "ai_qa_default_selected_question"
+msgstr "结合本书上下文解释选中的文字。"
+
+# ==============================
+# AI BACKGROUND AND CONTEXT
+# ==============================
+
+msgid "menu_enrich_nearby_context"
+msgstr "用当前位置上下文补充角色"
+
+msgid "menu_advanced_scan"
+msgstr "高级文本扫描"
+
+msgid "menu_background_job"
+msgstr "后台 AI 任务"
+
+msgid "background_job_started"
+msgstr "AI 分析已启动。网络请求期间阅读器可能会短暂停顿。"
+
+msgid "background_job_done"
+msgstr "AI 分析完成，X-Ray 数据已准备好。"
+
+msgid "background_job_failed"
+msgstr "AI 分析失败。"
+
+msgid "background_job_retry"
+msgstr "重试上次任务"
+
+msgid "background_job_fallback_metadata"
+msgstr "以轻量种子重试"
+
+msgid "background_job_cancel"
+msgstr "取消当前任务"
+
+msgid "background_job_cancelled"
+msgstr "AI 分析已取消。"
+
+msgid "background_job_cancel_requested"
+msgstr "已请求取消，当前网络请求可能会先完成。"
+
+msgid "background_job_resume"
+msgstr "恢复任务"
+
+msgid "background_job_none"
+msgstr "没有后台任务。"
+
+msgid "background_job_view_prompt"
+msgstr "查看 Prompt"
+
+msgid "background_job_prompt_not_ready"
+msgstr "Prompt 尚未准备好，会在扫描并开始 AI 请求后出现。"
+
+msgid "text_extraction_diagnostics"
+msgstr "文本提取诊断"
+
+msgid "menu_auto_metadata"
+msgstr "打开书时自动生成 X-Ray 种子"
+
+msgid "auto_metadata_silent"
+msgstr "开启，静默运行"
+
+msgid "auto_metadata_visible"
+msgstr "开启，显示通知"
+
+msgid "auto_metadata_disabled"
+msgstr "关闭"
+
+msgid "auto_metadata_saved"
+msgstr "自动 X-Ray 种子设置已保存"
+
+msgid "menu_context_char_limit"
+msgstr "附近上下文长度"
+
+msgid "context_char_limit_desc"
+msgstr "从当前位置补充角色时发送给 AI 的附近上下文字数。默认：500。"
+
+msgid "context_char_limit_saved"
+msgstr "附近上下文长度已保存：%d"
+
+# ==============================
+# OPENAI-COMPATIBLE PROVIDERS
+# ==============================
+
+msgid "menu_openai_model"
+msgstr "OpenAI 兼容模型"
+
+msgid "openai_model_title"
+msgstr "OpenAI 兼容模型"
+
+msgid "openai_model_hint"
+msgstr "模型名称"
+
+msgid "openai_model_desc"
+msgstr "请输入 OpenAI 兼容服务暴露的准确模型名称。"
+
+msgid "openai_model_saved"
+msgstr "OpenAI 兼容模型已保存"
+
+msgid "menu_openai_thinking"
+msgstr "Thinking 模式"
+
+msgid "openai_thinking_title"
+msgstr "Thinking 模式"
+
+msgid "openai_thinking_omit"
+msgstr "不传参数"
+
+msgid "openai_thinking_on"
+msgstr "启用"
+
+msgid "openai_thinking_off"
+msgstr "禁用"
+
+msgid "openai_thinking_omitted"
+msgstr "将不发送 thinking 参数"
+
+msgid "openai_thinking_enabled"
+msgstr "Thinking 模式已启用"
+
+msgid "openai_thinking_disabled"
+msgstr "Thinking 模式已禁用"
+
+msgid "menu_openai_effort"
+msgstr "Thinking 强度"
+
+msgid "openai_effort_title"
+msgstr "Thinking 强度"
+
+msgid "openai_effort_saved"
+msgstr "Thinking 强度已保存：%s"
+
+msgid "provider_selected"
+msgstr "已选择 %s"
+
+msgid "gemini_model_saved"
+msgstr "Gemini 模型已保存"
+
+msgid "gemini_custom_model"
+msgstr "自定义 Gemini 模型"
+
+msgid "menu_custom_providers"
+msgstr "自定义 Provider"
+
+msgid "custom_provider_add"
+msgstr "新增自定义 Provider"
+
+msgid "custom_provider_edit"
+msgstr "编辑 Provider"
+
+msgid "custom_provider_saved"
+msgstr "Provider 已保存"
+
+msgid "custom_provider_deleted"
+msgstr "Provider 已删除"
+
+msgid "custom_provider_editor_desc"
+msgstr "用 | 分隔字段：名称|端点|模型|APIKey|thinking(omit/enabled/disabled)|effort(high/max)"
+
+msgid "analysis_mode_title"
+msgstr "AI 分析模式"
+
+msgid "analysis_mode_metadata"
+msgstr "轻量模式（仅标题）"
+
+msgid "analysis_mode_local_candidates"
+msgstr "本地候选增强"
+
+msgid "analysis_mode_chunked"
+msgstr "分块正文增强"
+
+# ==============================
+# AI Q&A FOLLOW-UP AND CHARACTER MERGE
+# ==============================
+
+msgid "menu_gemini_settings"
+msgstr "Gemini 设置"
+
+msgid "menu_chatgpt_settings"
+msgstr "ChatGPT 设置"
+
+msgid "menu_chatgpt_model"
+msgstr "ChatGPT 模型"
+
+msgid "chatgpt_model_title"
+msgstr "ChatGPT 模型"
+
+msgid "chatgpt_model_hint"
+msgstr "模型名称"
+
+msgid "chatgpt_model_desc"
+msgstr "官方 OpenAI 模型名称。"
+
+msgid "chatgpt_model_saved"
+msgstr "ChatGPT 模型已保存"
+
+msgid "menu_openai_compatible_settings"
+msgstr "OpenAI 兼容设置"
+
+msgid "menu_openai_compatible_key"
+msgstr "OpenAI 兼容 API 密钥"
+
+msgid "openai_compatible_key_title"
+msgstr "OpenAI 兼容 API 密钥"
+
+msgid "openai_compatible_key_hint"
+msgstr "sk-..."
+
+msgid "openai_compatible_key_desc"
+msgstr "用于当前 OpenAI 兼容端点的 API 密钥。"
+
+msgid "openai_compatible_key_saved"
+msgstr "OpenAI 兼容 API 密钥已保存"
+
+msgid "menu_ai_qa_result"
+msgstr "上次 AI 回答"
+
+msgid "ai_qa_no_answer"
+msgstr "还没有可查看的 AI 回答。"
+
+msgid "ai_qa_actions_title"
+msgstr "AI 回答已准备好"
+
+msgid "ai_qa_view_answer"
+msgstr "查看回答"
+
+msgid "ai_qa_follow_up"
+msgstr "追问"
+
+msgid "ai_qa_follow_up_hint"
+msgstr "继续追问"
+
+msgid "ai_qa_add_character"
+msgstr "添加到角色"
+
+msgid "ai_job_started"
+msgstr "AI 任务已开始：%s / %s"
+
+msgid "ai_job_running"
+msgstr "AI 任务正在运行。"
+
+msgid "ai_job_start_failed"
+msgstr "无法启动 AI 任务。"
+
+msgid "ai_job_result_ready"
+msgstr "AI 结果已准备好。"
+
+msgid "ai_job_cancel"
+msgstr "取消 AI 任务"
+
+msgid "ai_job_cancelled"
+msgstr "AI 任务已取消。"
+
+msgid "ai_character_extract_failed"
+msgstr "无法提取角色 JSON。"
+
+msgid "ai_character_confirm_title"
+msgstr "添加角色？"
+
+msgid "ai_character_conflict_with"
+msgstr "可能与现有角色冲突：%s"
+
+msgid "ai_character_merge_empty"
+msgstr "合并空字段"
+
+msgid "ai_character_overwrite_fields"
+msgstr "覆盖选中字段"
+
+msgid "ai_character_add_new"
+msgstr "作为新角色添加"
+
+msgid "ai_character_saved"
+msgstr "角色已保存"
+
+msgid "aliases"
+msgstr "别名"
+
+msgid "evidence"
+msgstr "依据"
+
+msgid "confidence"
+msgstr "置信度"
+
+msgid "close"
+msgstr "关闭"
