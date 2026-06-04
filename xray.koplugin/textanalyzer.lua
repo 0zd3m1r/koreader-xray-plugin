@@ -11,6 +11,8 @@ TextAnalyzer.max_scan_chars = 240000
 TextAnalyzer.max_cjk_scan_chars = 60000
 TextAnalyzer.max_candidate_names = 500
 TextAnalyzer.max_diagnose_sample_pages = 3
+TextAnalyzer.max_nearby_pages = 3
+TextAnalyzer.max_nearby_raw_chars = 12000
 
 function TextAnalyzer:new(o)
     o = o or {}
@@ -376,6 +378,18 @@ function TextAnalyzer:trimAroundCenter(text, limit)
     return excerpt
 end
 
+function TextAnalyzer:addBoundedTextPart(parts, text, current_chars, max_chars)
+    text = firstText(text)
+    if #text == 0 then return current_chars end
+    local remaining = max_chars - current_chars
+    if remaining <= 0 then return current_chars end
+    if #text > remaining then
+        text = text:sub(1, remaining)
+    end
+    table.insert(parts, text)
+    return current_chars + #text
+end
+
 function TextAnalyzer:getNearbyContext(ui, char_limit)
     local stats = { method = "nearby_context", char_limit = char_limit or 500 }
     if not ui or not ui.document then
@@ -397,34 +411,85 @@ function TextAnalyzer:getNearbyContext(ui, char_limit)
 
     if type(doc.getPageText) == "function" then
         local parts = {}
-        local start_page = math.max(1, page - 1)
-        local end_page = page_count > 0 and math.min(page_count, page + 1) or page + 1
-        for p = start_page, end_page do
-            local ok, page_text = pcall(function() return doc:getPageText(p) end)
-            page_text = ok and firstText(page_text) or ""
-            if #page_text > 0 then
-                table.insert(parts, page_text)
+        local total_chars = 0
+        local max_raw_chars = math.max(char_limit * 4, self.max_nearby_raw_chars)
+        local page_candidates = { page, page - 1, page + 1 }
+        local seen = {}
+        for _, p in ipairs(page_candidates) do
+            if p >= 1 and (page_count <= 0 or p <= page_count) and not seen[p] then
+                seen[p] = true
+                local ok, page_text = pcall(function() return doc:getPageText(p) end)
+                if ok then
+                    total_chars = self:addBoundedTextPart(parts, page_text, total_chars, max_raw_chars)
+                else
+                    stats.page_text_error = tostring(page_text)
+                end
             end
+            if total_chars >= max_raw_chars then break end
+            if #parts >= self.max_nearby_pages then break end
         end
         local text = table.concat(parts, "\n\n")
         if #text > 0 then
             stats.method = "nearby_pages"
             stats.raw_char_count = #text
+            stats.pages_scanned = #parts
             return self:trimAroundCenter(text, char_limit), stats
         end
     end
 
-    local ok_chapter, ChapterAnalyzer = pcall(require, "chapteranalyzer")
-    if ok_chapter and ChapterAnalyzer then
-        local analyzer = ChapterAnalyzer:new()
-        local ok_current, chapter_text, chapter_title = pcall(function()
-            return analyzer:getCurrentChapterText(ui)
-        end)
-        if ok_current and type(chapter_text) == "string" and #chapter_text > 0 then
-            stats.method = "current_chapter"
-            stats.chapter_title = chapter_title
-            stats.raw_char_count = #chapter_text
-            return self:trimAroundCenter(chapter_text, char_limit), stats
+    if type(doc.getTextFromPositions) == "function" then
+        local current_pos = nil
+        if ui.rolling and type(ui.rolling.getCurrentPos) == "function" then
+            local ok, pos = pcall(function() return ui.rolling:getCurrentPos() end)
+            current_pos = ok and tonumber(pos) or nil
+        elseif ui.rolling and ui.rolling.current_page then
+            current_pos = tonumber(ui.rolling.current_page)
+        end
+        if current_pos then
+            local window = math.max(1000, math.min(5000, char_limit * 3))
+            local ok, text = pcall(function()
+                return doc:getTextFromPositions(current_pos, current_pos + window)
+            end)
+            text = ok and firstText(text) or ""
+            if #text > 0 then
+                stats.method = "nearby_positions"
+                stats.raw_char_count = #text
+                return self:trimAroundCenter(text, char_limit), stats
+            elseif not ok then
+                stats.position_text_error = tostring(text)
+            end
+        end
+    end
+
+    if ui.highlight and ui.highlight.selected_text then
+        local selected = firstText(ui.highlight.selected_text)
+        if #selected > 0 then
+            stats.method = "selected_text"
+            stats.raw_char_count = #selected
+            return self:trimAroundCenter(selected, char_limit), stats
+        end
+    end
+
+    if type(doc.getPageText) == "function" and page_count > 0 then
+        local parts = {}
+        local total_chars = 0
+        local start_page = math.max(1, page - 2)
+        local end_page = math.min(page_count, page + 2)
+        for p = start_page, end_page do
+            local ok, page_text = pcall(function() return doc:getPageText(p) end)
+            if ok then
+                total_chars = self:addBoundedTextPart(parts, page_text, total_chars, self.max_nearby_raw_chars)
+            else
+                stats.page_text_error = tostring(page_text)
+            end
+            if total_chars >= self.max_nearby_raw_chars then break end
+        end
+        local text = table.concat(parts, "\n\n")
+        if #text > 0 then
+            stats.method = "nearby_page_window"
+            stats.raw_char_count = #text
+            stats.pages_scanned = #parts
+            return self:trimAroundCenter(text, char_limit), stats
         end
     end
 

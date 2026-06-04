@@ -81,10 +81,10 @@ For large books, prefer pagination and search over constructing one huge menu wi
 Run these before merging changes in AI parsing, job recovery, text extraction, or menu performance:
 
 ```bash
-lua tests/smoke_ai_stability.lua
-luajit tests/smoke_ai_stability.lua
+lua tests/run_all.lua
+luajit tests/run_all.lua
 luac -p xray.koplugin/*.lua xray.koplugin/prompts/*.lua
 git diff --check
 ```
 
-The smoke suite covers JSON recovery, PDF auto-skip, safe document API wrappers, lightweight diagnostics, scan caps, stale job-state recovery, and basic PO string quoting.
+The smoke suite covers JSON recovery, PDF auto-skip, safe document API wrappers, lightweight diagnostics, scan caps, stale job-state recovery, bounded nearby context, compact job state, and basic PO string quoting.

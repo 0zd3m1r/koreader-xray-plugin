@@ -330,6 +330,56 @@ assert_true(jm:isStateResumable(), "stale running sidecar state should be resuma
 jm:clearRequestDiagnostics(true)
 assert_true(jm.state.status_code == nil and jm.state.last_error_code == nil, "request diagnostics should clear before resumed scans")
 
+local nearby_analyzer = TextAnalyzer:new()
+local nearby_calls = {}
+local nearby_text, nearby_stats = nearby_analyzer:getNearbyContext({
+    paging = { getCurrentPage = function() return 10 end },
+    document = {
+        file = "/books/nearby.pdf",
+        getPageCount = function() return 100 end,
+        getPageText = function(page)
+            table.insert(nearby_calls, page)
+            return string.rep("Page" .. tostring(page) .. " Alice ", 2000)
+        end,
+        getTextFromPositions = function()
+            error("nearby page text should avoid heavier position extraction")
+        end,
+    },
+}, 500)
+assert_true(#nearby_text <= 506, "nearby context should be trimmed to the configured window")
+assert_eq(nearby_stats.method, "nearby_pages", "nearby context should prefer bounded page extraction")
+assert_true(#nearby_calls <= TextAnalyzer.max_nearby_pages, "nearby context should read only a tiny page window")
+
+local position_start, position_end
+local position_text, position_stats = nearby_analyzer:getNearbyContext({
+    rolling = { getCurrentPos = function() return 1000 end },
+    document = {
+        file = "/books/nearby.epub",
+        getPageCount = function() return 0 end,
+        getPageText = function() return "" end,
+        getTextFromPositions = function(_, start_pos, end_pos)
+            position_start = start_pos
+            position_end = end_pos
+            return string.rep("Clara ", 400)
+        end,
+    },
+}, 500)
+assert_eq(position_stats.method, "nearby_positions", "nearby context should use bounded positions fallback")
+assert_true(position_end - position_start <= 5000, "nearby position extraction should stay bounded")
+assert_true(#position_text <= 506, "nearby position text should be trimmed")
+
+local compact = jm:compactExistingData({
+    summary = string.rep("summary ", 500),
+    characters = {
+        { name = "Alice", role = "Lead", description = string.rep("long ", 200) },
+    },
+    locations = { { name = "Wonderland" } },
+    themes = { string.rep("identity ", 100) },
+})
+assert_true(#compact.summary <= 1200, "compact state should trim summary")
+assert_true(#compact.characters[1].description <= 240, "compact state should trim character descriptions")
+assert_true(#compact.themes[1] <= 160, "compact state should trim themes")
+
 local function assert_po_string_lines(path)
     local file = assert(io.open(path, "r"))
     local line_no = 0

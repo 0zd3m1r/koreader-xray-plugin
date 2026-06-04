@@ -192,6 +192,46 @@ function JobManager:clearRequestDiagnostics(clear_errors)
     end
 end
 
+function JobManager:compactExistingData(data)
+    if type(data) ~= "table" then return nil end
+    local compact = {}
+    if data.summary and #tostring(data.summary) > 0 then
+        compact.summary = tostring(data.summary):sub(1, 1200)
+    end
+    if type(data.characters) == "table" then
+        compact.characters = {}
+        for i, c in ipairs(data.characters) do
+            if i > 40 then break end
+            if type(c) == "table" then
+                table.insert(compact.characters, {
+                    name = c.name and tostring(c.name):sub(1, 120) or "",
+                    role = c.role and tostring(c.role):sub(1, 160) or "",
+                    description = c.description and tostring(c.description):sub(1, 240) or "",
+                })
+            end
+        end
+    end
+    if type(data.locations) == "table" then
+        compact.locations = {}
+        for i, loc in ipairs(data.locations) do
+            if i > 20 then break end
+            if type(loc) == "table" then
+                table.insert(compact.locations, { name = loc.name and tostring(loc.name):sub(1, 120) or "" })
+            else
+                table.insert(compact.locations, tostring(loc):sub(1, 120))
+            end
+        end
+    end
+    if type(data.themes) == "table" then
+        compact.themes = {}
+        for i, theme in ipairs(data.themes) do
+            if i > 20 then break end
+            table.insert(compact.themes, tostring(theme):sub(1, 160))
+        end
+    end
+    return compact
+end
+
 function JobManager:finish(plugin, book_data)
     self:captureRequestStats(plugin)
     self.active = false
@@ -329,6 +369,85 @@ function JobManager:callFinalAI(plugin)
     self:finish(plugin, data)
 end
 
+function JobManager:callFinalAIAsync(plugin)
+    if self.state.cancel_requested then
+        self:fail(plugin, "cancelled")
+        return
+    end
+
+    if type(plugin.startSimpleAIJob) ~= "function" then
+        self:callFinalAI(plugin)
+        return
+    end
+
+    self.state.status = "calling_ai"
+    self.state.stage = "final_ai"
+    self:clearRequestDiagnostics(true)
+    self:saveState(self.state.book_path)
+    if plugin.ai_helper then
+        plugin.ai_helper.last_request_stats = nil
+    end
+
+    local context = self:buildBaseContext()
+    self:setPromptPreview(plugin, context, "Final X-Ray prompt")
+    local request = {
+        book_path = self.state.book_path,
+        title = self.state.title,
+        author = self.state.author,
+        provider_id = self.state.provider_id,
+        provider_name = self.state.provider_name,
+        model = self.state.model,
+        context = context,
+    }
+    local job_kind = "xray_" .. tostring(self.state.analysis_mode or "job")
+    local label = tostring(self.state.provider_name or self.state.provider_id or "AI") ..
+        " / " .. tostring(self.state.model or "")
+    local started, err = plugin:startSimpleAIJob(
+        job_kind,
+        self.state.book_path,
+        label,
+        plugin.loc:t("background_job_started"),
+        function()
+            local AIHelper = require("aihelper")
+            AIHelper:init()
+            local data, error_code, error_msg = AIHelper:getBookData(
+                request.title,
+                request.author,
+                request.provider_id,
+                request.context
+            )
+            if not data then
+                return {
+                    ok = false,
+                    error_code = error_code,
+                    error_msg = error_msg,
+                    request_stats = AIHelper.last_request_stats,
+                }
+            end
+            return {
+                ok = true,
+                data = data,
+                request_stats = AIHelper.last_request_stats,
+            }
+        end,
+        function(result)
+            if plugin.ai_helper and result and result.request_stats then
+                plugin.ai_helper.last_request_stats = result.request_stats
+            end
+            if not result or not result.ok or not result.data then
+                self:captureRequestStats(plugin, result and result.error_code, result and result.error_msg)
+                self:fail(plugin, (result and (result.error_msg or result.error_code)) or "ai_failed")
+                return
+            end
+            self:finish(plugin, result.data)
+        end
+    )
+
+    if not started then
+        self:fail(plugin, err or "ai_job_start_failed")
+    end
+end
+
 function JobManager:processMetadata(plugin)
     UIManager:scheduleIn(0.1, function()
         self.state.candidates = {}
@@ -356,7 +475,7 @@ function JobManager:processNearbyContext(plugin)
             return
         end
         self:saveState(self.state.book_path)
-        self:callFinalAI(plugin)
+        self:callFinalAIAsync(plugin)
     end)
 end
 
@@ -512,7 +631,7 @@ function JobManager:start(plugin, params)
         provider_type = params.provider_type,
         analysis_mode = params.analysis_mode or "metadata",
         reading_percent = params.reading_percent or 100,
-        existing_data = params.existing_data,
+        existing_data = self:compactExistingData(params.existing_data),
         initial_metadata = params.initial_metadata == true,
         silent = params.silent == true,
         context_char_limit = params.context_char_limit,
