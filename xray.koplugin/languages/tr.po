@@ -377,6 +377,33 @@ msgstr "Not kaydedildi!\n\n%s"
 msgid "note_deleted"
 msgstr "Not silindi!\n\n%s"
 
+msgid "add_character_note"
+msgstr "Karakter notu ekle"
+
+msgid "choose_character"
+msgstr "Hangi karaktere kaydedilsin?"
+
+msgid "other_character"
+msgstr "Başka karakter..."
+
+msgid "snippet_comment_hint"
+msgstr "Yorumunuz (isteğe bağlı)..."
+
+msgid "go_to_page"
+msgstr "Sayfa %d'e git"
+
+msgid "edit_note"
+msgstr "Notu düzenle"
+
+msgid "delete_snippet_confirm"
+msgstr "Kaydedilen bu alıntı ve yorumu silinsin mi?"
+
+msgid "notes_save_failed"
+msgstr "Not kaydedilemedi."
+
+msgid "close"
+msgstr "Kapat"
+
 msgid "add_note_title"
 msgstr "%s için not ekle"
 
@@ -716,7 +743,7 @@ msgid "error_429"
 msgstr "Çok fazla istek!\n\nAPI rate limit'ine ulaştınız.\n\nLütfen birkaç dakika bekleyip\ntekrar deneyin."
 
 msgid "error_404"
-msgstr "Model bulunamadı!\n\nSeçtiğiniz model mevcut değil.\n\nconfig.lua dosyasında modeli değiştirin:\ngemini_model = 'gemini-2.5-flash'"
+msgstr "Model bulunamadı!\n\nSeçtiğiniz model mevcut değil.\n\nconfig.lua dosyasında modeli değiştirin:\ngemini_model = 'gemini-3.5-flash-lite'"
 
 msgid "error_400"
 msgstr "Hatalı istek!\n\nAPI key veya model ayarlarınızı\nkontrol edin."
@@ -787,14 +814,17 @@ msgstr "İçerik filtreye takıldı."
 msgid "spoiler_preference_title"
 msgstr "Spoiler Tercih"
 
+msgid "spoiler_text_failed"
+msgstr "Bu sayfaya kadar yeterli kitap metni okunamadı, bu yüzden hiçbir şey gönderilmedi.\n\nBu, ilk sayfalarda ve taranmış PDF'lerde olur."
+
 msgid "spoiler_free_option"
-msgstr "🔒 Spoiler'sız Mod (Sadece %%%d'e kadar)"
+msgstr "🔒 Spoiler'sız Mod (Sayfa %d'e kadar)"
 
 msgid "full_book_option"
 msgstr "📖 Tam Kitap (Tüm içerik)"
 
 msgid "spoiler_free_mode"
-msgstr "🔒 Spoiler'sız Mod: %%%d"
+msgstr "🔒 Spoiler'sız Mod: sayfa %d'e kadar"
 
 msgid "full_book_mode_active"
 msgstr "📖 Tam Kitap Modu"

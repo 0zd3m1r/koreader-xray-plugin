@@ -377,6 +377,33 @@ msgstr "Note saved!\n\n%s"
 msgid "note_deleted"
 msgstr "Note deleted!\n\n%s"
 
+msgid "add_character_note"
+msgstr "Add character note"
+
+msgid "choose_character"
+msgstr "Save to which character?"
+
+msgid "other_character"
+msgstr "Other character..."
+
+msgid "snippet_comment_hint"
+msgstr "Your comment (optional)..."
+
+msgid "go_to_page"
+msgstr "Go to page %d"
+
+msgid "edit_note"
+msgstr "Edit note"
+
+msgid "delete_snippet_confirm"
+msgstr "Delete this saved passage and its comment?"
+
+msgid "notes_save_failed"
+msgstr "Could not save the note."
+
+msgid "close"
+msgstr "Close"
+
 msgid "add_note_title"
 msgstr "Add note for %s"
 
@@ -716,7 +743,7 @@ msgid "error_429"
 msgstr "Too many requests!\n\nYou have reached the API rate limit.\n\nPlease wait a few minutes and try again."
 
 msgid "error_404"
-msgstr "Model not found!\n\nThe selected model does not exist.\n\nChange the model in config.lua:\ngemini_model = 'gemini-2.5-flash'"
+msgstr "Model not found!\n\nThe selected model does not exist.\n\nChange the model in config.lua:\ngemini_model = 'gemini-3.5-flash-lite'"
 
 msgid "error_400"
 msgstr "Bad request!\n\nCheck your API key or model settings."
@@ -787,14 +814,17 @@ msgstr "Content was filtered."
 msgid "spoiler_preference_title"
 msgstr "Spoiler Preference"
 
+msgid "spoiler_text_failed"
+msgstr "Could not read enough of the book's text up to this page, so nothing was sent.\n\nThis happens on the first pages and with scanned PDFs."
+
 msgid "spoiler_free_option"
-msgstr "🔒 Spoiler-free Mode (Up to %%%d of the book's)"
+msgstr "🔒 Spoiler-free Mode (Up to page %d)"
 
 msgid "full_book_option"
 msgstr "📖 Full Mode"
 
 msgid "spoiler_free_mode"
-msgstr "🔒 Spoiler-free Mode: %%%d"
+msgstr "🔒 Spoiler-free Mode: up to page %d"
 
 msgid "full_book_mode_active"
 msgstr "📖 Full Mode"

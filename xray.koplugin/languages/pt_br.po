@@ -337,6 +337,33 @@ msgstr "Nota salva!\n\n%s"
 msgid "note_deleted"
 msgstr "Nota apagada!\n\n%s"
 
+msgid "add_character_note"
+msgstr "Nota de personagem"
+
+msgid "choose_character"
+msgstr "Salvar em qual personagem?"
+
+msgid "other_character"
+msgstr "Outro personagem..."
+
+msgid "snippet_comment_hint"
+msgstr "Seu comentário (opcional)..."
+
+msgid "go_to_page"
+msgstr "Ir para a página %d"
+
+msgid "edit_note"
+msgstr "Editar nota"
+
+msgid "delete_snippet_confirm"
+msgstr "Excluir este trecho salvo e o comentário?"
+
+msgid "notes_save_failed"
+msgstr "Não foi possível salvar a nota."
+
+msgid "close"
+msgstr "Fechar"
+
 msgid "add_note_title"
 msgstr "Adicionar nota para %s"
 
@@ -474,7 +501,7 @@ msgid "error_429"
 msgstr "Solicitações demais!\n\nVocê atingiu o limite da API.\n\nAguarde alguns minutos e tente novamente."
 
 msgid "error_404"
-msgstr "Modelo não encontrado!\n\nO modelo selecionado não existe.\n\nAltere o modelo em config.lua:\ngemini_model = 'gemini-2.5-flash'"
+msgstr "Modelo não encontrado!\n\nO modelo selecionado não existe.\n\nAltere o modelo em config.lua:\ngemini_model = 'gemini-3.5-flash-lite'"
 
 msgid "error_400"
 msgstr "Requisição inválida!\n\nVerifique sua chave de API ou configuração do modelo."
@@ -545,14 +572,17 @@ msgstr "Conteúdo filtrado."
 msgid "spoiler_preference_title"
 msgstr "Preferência de Spoiler"
 
+msgid "spoiler_text_failed"
+msgstr "Não foi possível ler texto suficiente do livro até esta página, então nada foi enviado.\n\nIsso acontece nas primeiras páginas e com PDFs digitalizados."
+
 msgid "spoiler_free_option"
-msgstr "🔒 Modo Sem Spoiler (Apenas até %%%d)"
+msgstr "🔒 Modo Sem Spoiler (Até a página %d)"
 
 msgid "full_book_option"
 msgstr "📖 Livro Completo (Todo o conteúdo)"
 
 msgid "spoiler_free_mode"
-msgstr "🔒 Modo Sem Spoiler: %%%d"
+msgstr "🔒 Modo Sem Spoiler: até a página %d"
 
 msgid "full_book_mode_active"
 msgstr "📖 Modo Livro Completo"

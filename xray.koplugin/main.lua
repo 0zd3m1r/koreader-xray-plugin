@@ -13,6 +13,8 @@ local XRayPlugin = WidgetContainer:new{
     is_doc_only = true,
 }
 
+require("xray_snippets").attach(XRayPlugin)
+
 function XRayPlugin:init()
     self.ui.menu:registerToMainMenu(self)
     
@@ -22,6 +24,7 @@ function XRayPlugin:init()
     self.loc:init() -- Load saved language preference
     
     self:onDispatcherRegisterActions()
+    self:addSelectionMenuButton()
     
     logger.info("XRayPlugin v1.0.0: Initialized with language:", self.loc:getLanguage())
 end
@@ -288,6 +291,167 @@ function XRayPlugin:getReadingProgress()
     return current_page, total_pages, progress
 end
 
+-- The entries of the X-Ray menu, for the Tools menu and for the X-Ray tab
+function XRayPlugin:getMenuItems()
+    return {
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_characters") .. (counts.characters > 0 and " (" .. counts.characters .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showCharacters()
+            end,
+        },
+        {
+            text = self.loc:t("menu_chapter_characters"),
+            keep_menu_open = true,
+            callback = function()
+                self:showChapterCharacters()
+            end,
+        },
+        {
+            text = self.loc:t("menu_character_notes"),
+            keep_menu_open = true,
+            callback = function()
+                self:showCharacterNotes()
+            end,
+        },
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_timeline") .. (counts.timeline > 0 and " (" .. counts.timeline .. " " .. self.loc:t("events") .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showTimeline()
+            end,
+            separator = true,
+        },
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_historical_figures") .. (counts.historical_figures > 0 and " (" .. counts.historical_figures .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showHistoricalFigures()
+            end,
+        },
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_locations") .. (counts.locations > 0 and " (" .. counts.locations .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showLocations()
+            end,
+        },
+        {
+            text = self.loc:t("menu_author_info"),
+            keep_menu_open = true,
+            callback = function()
+                self:showAuthorInfo()
+            end,
+        },
+        {
+            text = self.loc:t("menu_summary"),
+            keep_menu_open = true,
+            callback = function()
+                self:showSummary()
+            end,
+        },
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_themes") .. (counts.themes > 0 and " (" .. counts.themes .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showThemes()
+            end,
+            separator = true,
+        },
+        {
+            text = self.loc:t("menu_fetch_ai"),
+            keep_menu_open = true,
+            callback = function()
+                self:fetchFromAI()
+            end,
+        },
+        {
+            text = self.loc:t("menu_ai_settings"),
+            keep_menu_open = true,
+            sub_item_table = {
+                {
+                    text = self.loc:t("menu_gemini_key"), 
+                    keep_menu_open = true,
+                    callback = function()
+                        self:setGeminiAPIKey()
+                    end,
+                },
+                {
+                    text = self.loc:t("menu_gemini_model"), 
+                    keep_menu_open = true,
+                    callback = function()
+                        self:selectGeminiModel()
+                    end,
+                    separator = true,
+                },
+                {
+                    text = self.loc:t("menu_chatgpt_key"), 
+                    keep_menu_open = true,
+                    callback = function()
+                        self:setChatGPTAPIKey()
+                    end,
+                    separator = true,
+                },
+                {
+                    text = self.loc:t("menu_provider_select"), 
+                    keep_menu_open = true,
+                    callback = function()
+                        self:selectAIProvider()
+                    end,
+                },
+            },
+            separator = true,
+        },
+        {
+            text = self.loc:t("menu_clear_cache"),
+            keep_menu_open = true,
+            callback = function()
+                self:clearCache()
+            end,
+        },
+        {
+            text_func = function()
+                return self.loc:t("menu_xray_mode") .. " " .. (self.xray_mode_enabled and self.loc:t("xray_mode_active") or self.loc:t("xray_mode_inactive"))
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:toggleXRayMode()
+            end,
+        },
+        {
+            text = self.loc:t("menu_language"),
+            keep_menu_open = true,
+            callback = function()
+                self:showLanguageSelection()
+            end,
+            separator = true,
+        },
+        {
+            text = self.loc:t("menu_about"),
+            keep_menu_open = true,
+            callback = function()
+                self:showAbout()
+            end,
+        },
+    }
+end
+
 function XRayPlugin:addToMainMenu(menu_items)
     logger.info("XRayPlugin: addToMainMenu called")
     
@@ -298,14 +462,6 @@ function XRayPlugin:addToMainMenu(menu_items)
         },
     })
     
-    local counts = self:getMenuCounts()
-    local function safe_t(key)
-        if self.loc and self.loc.t then
-            return self.loc:t(key) or key
-        end
-        return key
-    end
-    
     menu_items.xray = {
         text = self.loc:t("menu_xray"),
         sorting_hint = "tools",
@@ -315,149 +471,9 @@ function XRayPlugin:addToMainMenu(menu_items)
         hold_callback = function()
             self:showFullXRayMenu()
         end,
-        sub_item_table = {
-            {
-                text = self.loc:t("menu_characters") .. (counts.characters > 0 and " (" .. counts.characters .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showCharacters()
-                end,
-            },
-            {
-                text = self.loc:t("menu_chapter_characters"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showChapterCharacters()
-                end,
-            },
-            {
-                text = self.loc:t("menu_character_notes"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showCharacterNotes()
-                end,
-            },
-            {
-                text = self.loc:t("menu_timeline") .. (counts.timeline > 0 and " (" .. counts.timeline .. " " .. self.loc:t("events") .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showTimeline()
-                end,
-            },
-            { separator = true,},
-            {
-                text = self.loc:t("menu_historical_figures") .. (counts.historical_figures > 0 and " (" .. counts.historical_figures .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showHistoricalFigures()
-                end,
-            },
-            {
-                text = self.loc:t("menu_locations") .. (counts.locations > 0 and " (" .. counts.locations .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showLocations()
-                end,
-            },
-            {
-                text = self.loc:t("menu_author_info"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showAuthorInfo()
-                end,
-            },
-            {
-                text = self.loc:t("menu_summary"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showSummary()
-                end,
-            },
-            {
-                text = self.loc:t("menu_themes") .. (counts.themes > 0 and " (" .. counts.themes .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showThemes()
-                end,
-            },
-            { separator = true },
-            {
-                text = self.loc:t("menu_fetch_ai"),
-                keep_menu_open = true,
-                callback = function()
-                    self:fetchFromAI()
-                end,
-            },
-            {
-                text = self.loc:t("menu_ai_settings"),
-                keep_menu_open = true,
-                sub_item_table = {
-                    {
-                        text = self.loc:t("menu_gemini_key"), 
-                        keep_menu_open = true,
-                        callback = function()
-                            self:setGeminiAPIKey()
-                        end,
-                    },
-                    {
-                        text = self.loc:t("menu_gemini_model"), 
-                        keep_menu_open = true,
-                        callback = function()
-                            self:selectGeminiModel()
-                        end,
-                    },
-                    { separator = true },
-                    {
-                        text = self.loc:t("menu_chatgpt_key"), 
-                        keep_menu_open = true,
-                        callback = function()
-                            self:setChatGPTAPIKey()
-                        end,
-                    },
-                    { separator = true },
-                    {
-                        text = self.loc:t("menu_provider_select"), 
-                        keep_menu_open = true,
-                        callback = function()
-                            self:selectAIProvider()
-                        end,
-                    },
-                }
-            },
-            {separator = true,},
-            {
-                text = self.loc:t("menu_clear_cache"),
-                keep_menu_open = true,
-                callback = function()
-                    self:clearCache()
-                end,
-            },
-            {
-                text = self.loc:t("menu_xray_mode") .. " " .. (self.xray_mode_enabled and self.loc:t("xray_mode_active") or self.loc:t("xray_mode_inactive")),
-                keep_menu_open = true,
-                callback = function()
-                    self:toggleXRayMode()
-                end,
-            },
-            {
-                text = self.loc:t("menu_language"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showLanguageSelection()
-                end,
-            },
-            { separator = true },
-            {
-                text = self.loc:t("menu_about"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showAbout()
-                end,
-            },
-        }
+        sub_item_table = self:getMenuItems(),
     }
-    
-    logger.info("XRayPlugin: Menu item 'xray' added successfully with Gemini Model option")
+    require("xray_menutab").add(menu_items, self:getMenuItems(), self.path)
 end
 
 function XRayPlugin:showLanguageSelection()
@@ -601,6 +617,7 @@ function XRayPlugin:showCharacters()
         height = Screen:getHeight(),
     }
     
+    self.characters_menu = character_menu
     UIManager:show(character_menu)
 end
 
@@ -646,6 +663,8 @@ function XRayPlugin:showCharacterDetails(character)
     self.loc:t("gender"), gender,
     self.loc:t("occupation"), occupation)
     
+    if self:showDetailsWithNotes(name, text) then return end
+    
     UIManager:show(InfoMessage:new{
         text = text,
         width = Screen:getWidth() * 0.9,
@@ -659,43 +678,32 @@ function XRayPlugin:selectGeminiModel()
         self.ai_helper:init()
     end
 
-    local current_model = "gemini-2.5-flash"
+    local current_model = "gemini-3.5-flash-lite"
     if self.ai_helper.providers and self.ai_helper.providers.gemini then
-        current_model = self.ai_helper.providers.gemini.model or "gemini-2.5-flash"
+        current_model = self.ai_helper.providers.gemini.model or "gemini-3.5-flash-lite"
     end
 
     local ButtonDialog = require("ui/widget/buttondialog")
     local buttons = {
         {
             {
-                text = "Gemini 2.5 Flash" .. (current_model == "gemini-2.5-flash" and " ✓" or ""),
+                text = "Gemini 3.5 Flash-Lite" .. (current_model == "gemini-3.5-flash-lite" and " ✓" or ""),
                 callback = function()
-                    self.ai_helper:setGeminiModel("gemini-2.5-flash")
+                    self.ai_helper:setGeminiModel("gemini-3.5-flash-lite")
                     UIManager:close(self.dlg)
                     local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_flash_info"), timeout = 2})
+                    UIManager:show(InfoMessage:new{text = "Gemini 3.5 Flash-Lite ✓", timeout = 2})
                 end
             }
         },
         {
             {
-                text = "Gemini 2.5 Pro" .. (current_model == "gemini-2.5-pro" and " ✓" or ""),
+                text = "Gemini 3.8 Flash" .. (current_model == "gemini-3.8-flash" and " ✓" or ""),
                 callback = function()
-                    self.ai_helper:setGeminiModel("gemini-2.5-pro")
+                    self.ai_helper:setGeminiModel("gemini-3.8-flash")
                     UIManager:close(self.dlg)
                     local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_pro_info"), timeout = 2})
-                end
-            }
-        },
-        {
-            {
-                text = "Gemini 3 Pro Preview" .. (current_model == "gemini-3-pro-preview" and " ✓" or ""),
-                callback = function()
-                    self.ai_helper:setGeminiModel("gemini-3-pro-preview")
-                    UIManager:close(self.dlg)
-                    local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_3_pro_info"), timeout = 2})
+                    UIManager:show(InfoMessage:new{text = "Gemini 3.8 Flash ✓", timeout = 2})
                 end
             }
         },
@@ -756,10 +764,7 @@ function XRayPlugin:askSpoilerPreference()
     local Menu = require("ui/widget/menu")
     local Screen = require("device").screen
     
-    -- Okuma yüzdesini hesapla
     local current_page = self.ui:getCurrentPage()
-    local total_pages = self.ui.document:getPageCount()
-    local reading_percent = math.floor((current_page / total_pages) * 100)
     
     local spoiler_menu = Menu:new{
         title = self.loc:t("spoiler_preference_title"),
@@ -767,12 +772,12 @@ function XRayPlugin:askSpoilerPreference()
             {
                 text = string.format(
                     self.loc:t("spoiler_free_option"),
-                    reading_percent
+                    current_page
                 ),
                 callback = function()
                     logger.info("XRayPlugin: User chose spoiler-free mode")
                     UIManager:close(spoiler_menu)
-                    self:continueWithFetch(reading_percent)
+                    self:continueWithFetch(current_page)
                 end,
             },
             {
@@ -780,7 +785,7 @@ function XRayPlugin:askSpoilerPreference()
                 callback = function()
                     logger.info("XRayPlugin: User chose full book mode")
                     UIManager:close(spoiler_menu)
-                    self:continueWithFetch(100)
+                    self:continueWithFetch(nil)
                 end,
             },
             {
@@ -806,8 +811,9 @@ function XRayPlugin:askSpoilerPreference()
     UIManager:show(spoiler_menu)
 end
 
-function XRayPlugin:continueWithFetch(reading_percent)
-    logger.info("XRayPlugin: Continuing with fetch process (reading_percent:", reading_percent, ")")
+-- last_page: last page the AI may know about, or nil for the full book
+function XRayPlugin:continueWithFetch(last_page)
+    logger.info("XRayPlugin: Continuing with fetch process (last page:", last_page or "full book", ")")
     
     -- 1. Cache Manager Başlat (Kontrol için gerekli)
     if not self.cache_manager then
@@ -854,8 +860,8 @@ function XRayPlugin:continueWithFetch(reading_percent)
     local provider_name = provider_config and provider_config.name or "AI"
     
     -- Spoiler durumunu hazırla
-    local spoiler_status = reading_percent < 100 and 
-        string.format(self.loc:t("spoiler_free_mode"), reading_percent) or 
+    local spoiler_status = last_page and 
+        string.format(self.loc:t("spoiler_free_mode"), last_page) or 
         self.loc:t("full_book_mode_active")
     
     -- 4. Bekleme Mesajı Göster
@@ -878,11 +884,18 @@ function XRayPlugin:continueWithFetch(reading_percent)
     
     -- 5. İşlemi Başlat
     UIManager:scheduleIn(1.0, function()
-        -- Seçili provider'ı kullan (reading_percent context olarak gönderiliyor)
-        local context = {
-            reading_percent = reading_percent,
-            spoiler_free = reading_percent < 100
-        }
+        local context = { spoiler_free = last_page ~= nil }
+        if last_page then
+            context.book_text = require("xray_pagetext"):getTextUpToPage(self.ui, last_page)
+            if not context.book_text then
+                -- Never fall back to guessing: that could reveal spoilers
+                UIManager:close(wait_msg)
+                UIManager:show(InfoMessage:new{
+                    text = self.loc:t("spoiler_text_failed"),
+                })
+                return
+            end
+        end
         
         local book_data, error_code, error_msg = self.ai_helper:getBookData(title, author, selected_provider, context)
         
@@ -1641,7 +1654,9 @@ function XRayPlugin:showChapterCharacters()
 end
 
 function XRayPlugin:showCharacterNotes()
-    if not self.characters or #self.characters == 0 then
+    self:loadCharacterNotes()
+    local names = self:getNoteCharacterNames()
+    if #names == 0 then
         UIManager:show(InfoMessage:new{
             text = self.loc:t("no_char_data_fetch"), 
             timeout = 3,
@@ -1649,58 +1664,43 @@ function XRayPlugin:showCharacterNotes()
         return
     end
     
-    if not self.notes_manager then
-        local CharacterNotes = require("characternotes")
-        self.notes_manager = CharacterNotes:new()
+    local with_notes, without_notes = {}, {}
+    for _, name in ipairs(names) do
+        local note = self.notes_manager:getNote(self.character_notes, name)
+        if note then
+            local snippets = note.snippets or {}
+            local preview = note.text or (snippets[1] and snippets[1].text) or ""
+            if #preview > 50 then
+                -- Do not cut a UTF-8 character in half
+                preview = preview:sub(1, 50):gsub("[\192-\255][\128-\191]*$", "") .. "..."
+            end
+            table.insert(with_notes, {
+                text = "📝 " .. name .. "\n   " .. preview,
+                mandatory = #snippets > 0 and "“” " .. #snippets or nil,
+                callback = function()
+                    if #snippets > 0 then
+                        self:showNotesOfCharacter(name)
+                    else
+                        self:showCharacterWithNote({ name = name }, note)
+                    end
+                end,
+            })
+        else
+            table.insert(without_notes, {
+                text = "➕ " .. name .. " (" .. self.loc:t("add_note") .. ")",
+                callback = function()
+                    self:addCharacterNote({ name = name })
+                end,
+            })
+        end
     end
-    
-    local book_path = self.ui.document.file
-    self.character_notes = self.notes_manager:loadNotes(book_path)
     
     local items = {}
-    local notes_count = 0
+    for _, item in ipairs(with_notes) do table.insert(items, item) end
+    for _, item in ipairs(without_notes) do table.insert(items, item) end
     
-    for _, char in ipairs(self.characters) do
-        local char_name = char.name or self.loc:t("unknown_character")
-        local note = self.notes_manager:getNote(self.character_notes, char.name)
-        if note then
-            notes_count = notes_count + 1
-            
-            local note_preview = note.text or ""
-            if #note_preview > 50 then
-                note_preview = string.sub(note_preview, 1, 50) .. "..."
-            end
-            
-            table.insert(items, {
-                text = "📝 " .. char_name .. "\n   " .. note_preview,
-                callback = function()
-                    self:showCharacterWithNote(char, note)
-                end,
-            })
-        end
-    end
-    
-    if notes_count > 0 then
-        table.insert(items, {            
-            separator = true,
-        })
-    end
-    
-    for _, char in ipairs(self.characters) do
-        local char_name = char.name or self.loc:t("unknown_character")
-        local note = self.notes_manager:getNote(self.character_notes, char.name)
-        if not note then
-            table.insert(items, {
-                text = "➕ " .. char_name .. " (" .. self.loc:t("add_note") .. ")",
-                callback = function()
-                    self:addCharacterNote(char)
-                end,
-            })
-        end
-    end
-    
-    local menu = Menu:new{
-        title = string.format(self.loc:t("character_notes_title"), notes_count),
+    self.notes_menu = Menu:new{
+        title = string.format(self.loc:t("character_notes_title"), #with_notes),
         item_table = items,
         is_borderless = true,
         is_popout = false,
@@ -1709,7 +1709,7 @@ function XRayPlugin:showCharacterNotes()
         height = Screen:getHeight(),
     }
     
-    UIManager:show(menu)
+    UIManager:show(self.notes_menu)
 end
 
 function XRayPlugin:showCharacterWithNote(char, note)
@@ -1793,9 +1793,7 @@ function XRayPlugin:updateCharacterNote(char, note_text)
     end
     
     self.notes_manager:setNote(self.character_notes, char.name, note_text)
-    
-    local book_path = self.ui.document.file
-    self.notes_manager:saveNotes(book_path, self.character_notes)
+    if not self:saveCharacterNotes() then return end
     
     UIManager:show(InfoMessage:new{
         text = string.format(self.loc:t("note_saved"), char.name),
@@ -1809,9 +1807,7 @@ function XRayPlugin:deleteCharacterNote(char)
     end
     
     self.notes_manager:deleteNote(self.character_notes, char.name)
-    
-    local book_path = self.ui.document.file
-    self.notes_manager:saveNotes(book_path, self.character_notes)
+    if not self:saveCharacterNotes() then return end
     
     UIManager:show(InfoMessage:new{
         text = string.format(self.loc:t("note_deleted"), char.name),
@@ -1943,23 +1939,17 @@ function XRayPlugin:showCharacterSearch()
 end
 
 function XRayPlugin:showFullXRayMenu()
-    local menu_items = {}
-    self:addToMainMenu(menu_items)
-    
-    if menu_items.xray and menu_items.xray.sub_item_table then
-        self.full_menu = Menu:new{
-            title = self.loc:t("menu_xray"),
-            item_table = menu_items.xray.sub_item_table,
-            is_borderless = true,
-            is_popout = false,
-            title_bar_fm_style = true,
-            width = Screen:getWidth(),
-            height = Screen:getHeight(),
-        }
-        UIManager:show(self.full_menu)
-    end
+    self.full_menu = Menu:new{
+        title = self.loc:t("menu_xray"),
+        item_table = self:getMenuItems(),
+        is_borderless = true,
+        is_popout = false,
+        title_bar_fm_style = true,
+        width = Screen:getWidth(),
+        height = Screen:getHeight(),
+    }
+    UIManager:show(self.full_menu)
 end
-
 
 function XRayPlugin:onShowXRayMenu()
     self:showQuickXRayMenu()
