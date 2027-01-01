@@ -56,7 +56,12 @@ function CharacterNotes:saveNotes(book_path, notes)
         return false
     end
     
-    local success = pcall(function()
+    local success, saved = pcall(function()
+        -- The sidecar folder does not exist yet in a newly opened book
+        local dir = notes_file:match("(.+)/[^/]+$")
+        if dir and not lfs.attributes(dir) then
+            lfs.mkdir(dir)
+        end
         local f = io.open(notes_file, "w")
         if f then
             f:write("-- X-Ray Character Notes\n")
@@ -68,7 +73,7 @@ function CharacterNotes:saveNotes(book_path, notes)
         return false
     end)
     
-    return success
+    return success and saved
 end
 
 -- Get note for a specific character
@@ -86,10 +91,15 @@ function CharacterNotes:setNote(notes, character_name, note_text)
         return false
     end
     
-    notes[character_name] = {
-        text = note_text,
-        updated_at = os.time(),
-    }
+    if note_text == "" then
+        return self:deleteNote(notes, character_name)
+    end
+    
+    -- Keep the saved passages
+    local note = notes[character_name] or {}
+    note.text = note_text
+    note.updated_at = os.time()
+    notes[character_name] = note
     
     logger.info("CharacterNotes: Updated note for:", character_name)
     return true
@@ -101,9 +111,37 @@ function CharacterNotes:deleteNote(notes, character_name)
         return false
     end
     
-    notes[character_name] = nil
+    local note = notes[character_name]
+    if note and note.snippets and #note.snippets > 0 then
+        note.text = nil -- keep the saved passages
+    else
+        notes[character_name] = nil
+    end
     logger.info("CharacterNotes: Deleted note for:", character_name)
     return true
+end
+
+-- Save a passage of the book for a character
+function CharacterNotes:addSnippet(notes, character_name, snippet)
+    local note = notes[character_name] or {}
+    note.snippets = note.snippets or {}
+    table.insert(note.snippets, snippet)
+    note.updated_at = os.time()
+    notes[character_name] = note
+end
+
+-- Delete a saved passage, and the character's entry if nothing is left
+function CharacterNotes:deleteSnippet(notes, character_name, snippet)
+    local note = notes[character_name]
+    if not note or not note.snippets then return end
+    for i, saved in ipairs(note.snippets) do
+        if saved == snippet then
+            table.remove(note.snippets, i)
+            break
+        end
+    end
+    if #note.snippets == 0 then note.snippets = nil end
+    if not note.snippets and not note.text then notes[character_name] = nil end
 end
 
 -- Count total notes

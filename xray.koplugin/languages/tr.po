@@ -377,6 +377,33 @@ msgstr "Not kaydedildi!\n\n%s"
 msgid "note_deleted"
 msgstr "Not silindi!\n\n%s"
 
+msgid "add_character_note"
+msgstr "Karakter notu ekle"
+
+msgid "choose_character"
+msgstr "Hangi karaktere kaydedilsin?"
+
+msgid "other_character"
+msgstr "Başka karakter..."
+
+msgid "snippet_comment_hint"
+msgstr "Yorumunuz (isteğe bağlı)..."
+
+msgid "go_to_page"
+msgstr "Sayfa %d'e git"
+
+msgid "edit_note"
+msgstr "Notu düzenle"
+
+msgid "delete_snippet_confirm"
+msgstr "Kaydedilen bu alıntı ve yorumu silinsin mi?"
+
+msgid "notes_save_failed"
+msgstr "Not kaydedilemedi."
+
+msgid "close"
+msgstr "Kapat"
+
 msgid "add_note_title"
 msgstr "%s için not ekle"
 

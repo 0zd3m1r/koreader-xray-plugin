@@ -49,6 +49,7 @@ All data is cached locally for offline use and works without internet after the 
 - **Character search** with fuzzy matching
 - **Chapter analysis**: See which characters appear in current chapter
 - **Personal notes**: Add your own notes for each character
+- **Saved passages**: Select text in the book, tap "Add character note" and save it to a character with an optional comment
 - **📊 Smart Menu Counters**: See live counts (e.g., "Characters (12)")
 
 ### 📖 Advanced Analysis
@@ -158,6 +159,8 @@ Menu → X-Ray → My Character Notes
 - Add personal notes for each character
 - Edit or delete existing notes
 - Notes saved per book
+- Select text in the book and tap **Add character note** to save a passage to a character
+- Tap a saved passage to jump to it, edit its comment or delete it
 
 ### Advanced Features
 
@@ -233,6 +236,7 @@ return {
     ├── chapteranalyzer.lua
     ├── xray_pagetext.lua
     ├── characternotes.lua
+    ├── xray_snippets.lua
     └── config.lua (optional)
 ```
 
@@ -360,6 +364,7 @@ cachemanager.lua   → Cache storage and retrieval
 chapteranalyzer.lua → Chapter text analysis
 xray_pagetext.lua  → Spoiler-free text up to the current page
 characternotes.lua → Personal notes management
+xray_snippets.lua  → Passages saved to characters
 ```
 
 ### AI Models

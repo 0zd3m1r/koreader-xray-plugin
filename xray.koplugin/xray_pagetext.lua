@@ -136,10 +136,8 @@ local function containsWord(text, word)
     end
 end
 
--- need_all: every name word must be in the text, otherwise one is enough.
--- Descriptions without a proper name ("the maid") are accepted.
-local function nameInText(name, text, need_all)
-    if type(name) ~= "string" then return false end
+-- Number of proper name words in name, and how many of them are in the text
+local function countNameWords(name, text)
     name = name:gsub("%b()", " "):gsub("\226\128[\128-\191]", " ")
     local checked, found = 0, 0
     for word in name:gmatch("[%w\128-\255]+") do
@@ -149,6 +147,21 @@ local function nameInText(name, text, need_all)
             if containsWord(text, lower) then found = found + 1 end
         end
     end
+    return checked, found
+end
+
+-- 1: the whole name is in the text, 2: part of it is, 3: none of it is
+function PageText:matchName(name, text)
+    local checked, found = countNameWords(name, normalize(text))
+    if found == 0 then return 3 end
+    return found == checked and 1 or 2
+end
+
+-- need_all: every name word must be in the text, otherwise one is enough.
+-- Descriptions without a proper name ("the maid") are accepted.
+local function nameInText(name, text, need_all)
+    if type(name) ~= "string" then return false end
+    local checked, found = countNameWords(name, text)
     if checked == 0 then return true end
     if need_all then return found == checked end
     return found > 0

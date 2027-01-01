@@ -13,6 +13,8 @@ local XRayPlugin = WidgetContainer:new{
     is_doc_only = true,
 }
 
+require("xray_snippets").attach(XRayPlugin)
+
 function XRayPlugin:init()
     self.ui.menu:registerToMainMenu(self)
     
@@ -22,6 +24,7 @@ function XRayPlugin:init()
     self.loc:init() -- Load saved language preference
     
     self:onDispatcherRegisterActions()
+    self:addSelectionMenuButton()
     
     logger.info("XRayPlugin v1.0.0: Initialized with language:", self.loc:getLanguage())
 end
@@ -601,6 +604,7 @@ function XRayPlugin:showCharacters()
         height = Screen:getHeight(),
     }
     
+    self.characters_menu = character_menu
     UIManager:show(character_menu)
 end
 
@@ -645,6 +649,8 @@ function XRayPlugin:showCharacterDetails(character)
     self.loc:t("role"), role,
     self.loc:t("gender"), gender,
     self.loc:t("occupation"), occupation)
+    
+    if self:showDetailsWithNotes(name, text) then return end
     
     UIManager:show(InfoMessage:new{
         text = text,
@@ -1635,7 +1641,9 @@ function XRayPlugin:showChapterCharacters()
 end
 
 function XRayPlugin:showCharacterNotes()
-    if not self.characters or #self.characters == 0 then
+    self:loadCharacterNotes()
+    local names = self:getNoteCharacterNames()
+    if #names == 0 then
         UIManager:show(InfoMessage:new{
             text = self.loc:t("no_char_data_fetch"), 
             timeout = 3,
@@ -1643,58 +1651,43 @@ function XRayPlugin:showCharacterNotes()
         return
     end
     
-    if not self.notes_manager then
-        local CharacterNotes = require("characternotes")
-        self.notes_manager = CharacterNotes:new()
+    local with_notes, without_notes = {}, {}
+    for _, name in ipairs(names) do
+        local note = self.notes_manager:getNote(self.character_notes, name)
+        if note then
+            local snippets = note.snippets or {}
+            local preview = note.text or (snippets[1] and snippets[1].text) or ""
+            if #preview > 50 then
+                -- Do not cut a UTF-8 character in half
+                preview = preview:sub(1, 50):gsub("[\192-\255][\128-\191]*$", "") .. "..."
+            end
+            table.insert(with_notes, {
+                text = "📝 " .. name .. "\n   " .. preview,
+                mandatory = #snippets > 0 and "“” " .. #snippets or nil,
+                callback = function()
+                    if #snippets > 0 then
+                        self:showNotesOfCharacter(name)
+                    else
+                        self:showCharacterWithNote({ name = name }, note)
+                    end
+                end,
+            })
+        else
+            table.insert(without_notes, {
+                text = "➕ " .. name .. " (" .. self.loc:t("add_note") .. ")",
+                callback = function()
+                    self:addCharacterNote({ name = name })
+                end,
+            })
+        end
     end
-    
-    local book_path = self.ui.document.file
-    self.character_notes = self.notes_manager:loadNotes(book_path)
     
     local items = {}
-    local notes_count = 0
+    for _, item in ipairs(with_notes) do table.insert(items, item) end
+    for _, item in ipairs(without_notes) do table.insert(items, item) end
     
-    for _, char in ipairs(self.characters) do
-        local char_name = char.name or self.loc:t("unknown_character")
-        local note = self.notes_manager:getNote(self.character_notes, char.name)
-        if note then
-            notes_count = notes_count + 1
-            
-            local note_preview = note.text or ""
-            if #note_preview > 50 then
-                note_preview = string.sub(note_preview, 1, 50) .. "..."
-            end
-            
-            table.insert(items, {
-                text = "📝 " .. char_name .. "\n   " .. note_preview,
-                callback = function()
-                    self:showCharacterWithNote(char, note)
-                end,
-            })
-        end
-    end
-    
-    if notes_count > 0 then
-        table.insert(items, {            
-            separator = true,
-        })
-    end
-    
-    for _, char in ipairs(self.characters) do
-        local char_name = char.name or self.loc:t("unknown_character")
-        local note = self.notes_manager:getNote(self.character_notes, char.name)
-        if not note then
-            table.insert(items, {
-                text = "➕ " .. char_name .. " (" .. self.loc:t("add_note") .. ")",
-                callback = function()
-                    self:addCharacterNote(char)
-                end,
-            })
-        end
-    end
-    
-    local menu = Menu:new{
-        title = string.format(self.loc:t("character_notes_title"), notes_count),
+    self.notes_menu = Menu:new{
+        title = string.format(self.loc:t("character_notes_title"), #with_notes),
         item_table = items,
         is_borderless = true,
         is_popout = false,
@@ -1703,7 +1696,7 @@ function XRayPlugin:showCharacterNotes()
         height = Screen:getHeight(),
     }
     
-    UIManager:show(menu)
+    UIManager:show(self.notes_menu)
 end
 
 function XRayPlugin:showCharacterWithNote(char, note)
@@ -1787,9 +1780,7 @@ function XRayPlugin:updateCharacterNote(char, note_text)
     end
     
     self.notes_manager:setNote(self.character_notes, char.name, note_text)
-    
-    local book_path = self.ui.document.file
-    self.notes_manager:saveNotes(book_path, self.character_notes)
+    if not self:saveCharacterNotes() then return end
     
     UIManager:show(InfoMessage:new{
         text = string.format(self.loc:t("note_saved"), char.name),
@@ -1803,9 +1794,7 @@ function XRayPlugin:deleteCharacterNote(char)
     end
     
     self.notes_manager:deleteNote(self.character_notes, char.name)
-    
-    local book_path = self.ui.document.file
-    self.notes_manager:saveNotes(book_path, self.character_notes)
+    if not self:saveCharacterNotes() then return end
     
     UIManager:show(InfoMessage:new{
         text = string.format(self.loc:t("note_deleted"), char.name),

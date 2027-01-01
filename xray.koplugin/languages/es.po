@@ -359,6 +359,33 @@ msgstr "¡Nota guardada!\n\n%s"
 msgid "note_deleted"
 msgstr "¡Nota eliminada!\n\n%s"
 
+msgid "add_character_note"
+msgstr "Nota de personaje"
+
+msgid "choose_character"
+msgstr "¿Guardar en qué personaje?"
+
+msgid "other_character"
+msgstr "Otro personaje..."
+
+msgid "snippet_comment_hint"
+msgstr "Tu comentario (opcional)..."
+
+msgid "go_to_page"
+msgstr "Ir a la página %d"
+
+msgid "edit_note"
+msgstr "Editar nota"
+
+msgid "delete_snippet_confirm"
+msgstr "¿Eliminar este pasaje guardado y su comentario?"
+
+msgid "notes_save_failed"
+msgstr "No se pudo guardar la nota."
+
+msgid "close"
+msgstr "Cerrar"
+
 msgid "add_note_title"
 msgstr "Agregar nota para %s"
 

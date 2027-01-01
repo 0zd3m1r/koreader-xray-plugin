@@ -337,6 +337,33 @@ msgstr "Nota salva!\n\n%s"
 msgid "note_deleted"
 msgstr "Nota apagada!\n\n%s"
 
+msgid "add_character_note"
+msgstr "Nota de personagem"
+
+msgid "choose_character"
+msgstr "Salvar em qual personagem?"
+
+msgid "other_character"
+msgstr "Outro personagem..."
+
+msgid "snippet_comment_hint"
+msgstr "Seu comentário (opcional)..."
+
+msgid "go_to_page"
+msgstr "Ir para a página %d"
+
+msgid "edit_note"
+msgstr "Editar nota"
+
+msgid "delete_snippet_confirm"
+msgstr "Excluir este trecho salvo e o comentário?"
+
+msgid "notes_save_failed"
+msgstr "Não foi possível salvar a nota."
+
+msgid "close"
+msgstr "Fechar"
+
 msgid "add_note_title"
 msgstr "Adicionar nota para %s"
 

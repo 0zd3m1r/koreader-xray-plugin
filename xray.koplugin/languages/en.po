@@ -377,6 +377,33 @@ msgstr "Note saved!\n\n%s"
 msgid "note_deleted"
 msgstr "Note deleted!\n\n%s"
 
+msgid "add_character_note"
+msgstr "Add character note"
+
+msgid "choose_character"
+msgstr "Save to which character?"
+
+msgid "other_character"
+msgstr "Other character..."
+
+msgid "snippet_comment_hint"
+msgstr "Your comment (optional)..."
+
+msgid "go_to_page"
+msgstr "Go to page %d"
+
+msgid "edit_note"
+msgstr "Edit note"
+
+msgid "delete_snippet_confirm"
+msgstr "Delete this saved passage and its comment?"
+
+msgid "notes_save_failed"
+msgstr "Could not save the note."
+
+msgid "close"
+msgstr "Close"
+
 msgid "add_note_title"
 msgstr "Add note for %s"
 
