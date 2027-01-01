@@ -36,8 +36,8 @@ All data is cached locally for offline use and works without internet after the 
 
 ### 🤖 AI Integration
 
-- **Google Gemini 2.5 Flash** (FREE, recommended)
-- **Google Gemini 2.5 Pro** (optional, more detailed)
+- **Google Gemini 3.5 Flash-Lite** (free tier, recommended)
+- **Google Gemini 3.8 Flash** (free tier, optional, more detailed)
 - **ChatGPT (GPT-3.5 Turbo)** (paid, OpenAI)
 - Smart JSON parsing with error recovery
 - Language-aware prompts (Turkish/English/Português etc.)
@@ -115,7 +115,7 @@ cp -r xray.koplugin ~/.config/koreader/plugins/
 ### Quick Access
 
 - **Alt + X**: Quick X-Ray menu
-- **Menu → X-Ray**: Full menu with all features
+- **X-Ray icon** in the top row of the reader menu: Full menu with all features (also under Tools → X-Ray)
 - **Gestures → X-Ray & All features**
 
 ### Main Features
@@ -237,6 +237,8 @@ return {
     ├── xray_pagetext.lua
     ├── characternotes.lua
     ├── xray_snippets.lua
+    ├── xray_menutab.lua
+    ├── icons/
     └── config.lua (optional)
 ```
 
@@ -365,6 +367,7 @@ chapteranalyzer.lua → Chapter text analysis
 xray_pagetext.lua  → Spoiler-free text up to the current page
 characternotes.lua → Personal notes management
 xray_snippets.lua  → Passages saved to characters
+xray_menutab.lua   → X-Ray icon in the top menu row
 ```
 
 ### AI Models

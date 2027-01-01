@@ -291,6 +291,167 @@ function XRayPlugin:getReadingProgress()
     return current_page, total_pages, progress
 end
 
+-- The entries of the X-Ray menu, for the Tools menu and for the X-Ray tab
+function XRayPlugin:getMenuItems()
+    return {
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_characters") .. (counts.characters > 0 and " (" .. counts.characters .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showCharacters()
+            end,
+        },
+        {
+            text = self.loc:t("menu_chapter_characters"),
+            keep_menu_open = true,
+            callback = function()
+                self:showChapterCharacters()
+            end,
+        },
+        {
+            text = self.loc:t("menu_character_notes"),
+            keep_menu_open = true,
+            callback = function()
+                self:showCharacterNotes()
+            end,
+        },
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_timeline") .. (counts.timeline > 0 and " (" .. counts.timeline .. " " .. self.loc:t("events") .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showTimeline()
+            end,
+            separator = true,
+        },
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_historical_figures") .. (counts.historical_figures > 0 and " (" .. counts.historical_figures .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showHistoricalFigures()
+            end,
+        },
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_locations") .. (counts.locations > 0 and " (" .. counts.locations .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showLocations()
+            end,
+        },
+        {
+            text = self.loc:t("menu_author_info"),
+            keep_menu_open = true,
+            callback = function()
+                self:showAuthorInfo()
+            end,
+        },
+        {
+            text = self.loc:t("menu_summary"),
+            keep_menu_open = true,
+            callback = function()
+                self:showSummary()
+            end,
+        },
+        {
+            text_func = function()
+                local counts = self:getMenuCounts()
+                return self.loc:t("menu_themes") .. (counts.themes > 0 and " (" .. counts.themes .. ")" or "")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:showThemes()
+            end,
+            separator = true,
+        },
+        {
+            text = self.loc:t("menu_fetch_ai"),
+            keep_menu_open = true,
+            callback = function()
+                self:fetchFromAI()
+            end,
+        },
+        {
+            text = self.loc:t("menu_ai_settings"),
+            keep_menu_open = true,
+            sub_item_table = {
+                {
+                    text = self.loc:t("menu_gemini_key"), 
+                    keep_menu_open = true,
+                    callback = function()
+                        self:setGeminiAPIKey()
+                    end,
+                },
+                {
+                    text = self.loc:t("menu_gemini_model"), 
+                    keep_menu_open = true,
+                    callback = function()
+                        self:selectGeminiModel()
+                    end,
+                    separator = true,
+                },
+                {
+                    text = self.loc:t("menu_chatgpt_key"), 
+                    keep_menu_open = true,
+                    callback = function()
+                        self:setChatGPTAPIKey()
+                    end,
+                    separator = true,
+                },
+                {
+                    text = self.loc:t("menu_provider_select"), 
+                    keep_menu_open = true,
+                    callback = function()
+                        self:selectAIProvider()
+                    end,
+                },
+            },
+            separator = true,
+        },
+        {
+            text = self.loc:t("menu_clear_cache"),
+            keep_menu_open = true,
+            callback = function()
+                self:clearCache()
+            end,
+        },
+        {
+            text_func = function()
+                return self.loc:t("menu_xray_mode") .. " " .. (self.xray_mode_enabled and self.loc:t("xray_mode_active") or self.loc:t("xray_mode_inactive"))
+            end,
+            keep_menu_open = true,
+            callback = function()
+                self:toggleXRayMode()
+            end,
+        },
+        {
+            text = self.loc:t("menu_language"),
+            keep_menu_open = true,
+            callback = function()
+                self:showLanguageSelection()
+            end,
+            separator = true,
+        },
+        {
+            text = self.loc:t("menu_about"),
+            keep_menu_open = true,
+            callback = function()
+                self:showAbout()
+            end,
+        },
+    }
+end
+
 function XRayPlugin:addToMainMenu(menu_items)
     logger.info("XRayPlugin: addToMainMenu called")
     
@@ -301,14 +462,6 @@ function XRayPlugin:addToMainMenu(menu_items)
         },
     })
     
-    local counts = self:getMenuCounts()
-    local function safe_t(key)
-        if self.loc and self.loc.t then
-            return self.loc:t(key) or key
-        end
-        return key
-    end
-    
     menu_items.xray = {
         text = self.loc:t("menu_xray"),
         sorting_hint = "tools",
@@ -318,149 +471,9 @@ function XRayPlugin:addToMainMenu(menu_items)
         hold_callback = function()
             self:showFullXRayMenu()
         end,
-        sub_item_table = {
-            {
-                text = self.loc:t("menu_characters") .. (counts.characters > 0 and " (" .. counts.characters .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showCharacters()
-                end,
-            },
-            {
-                text = self.loc:t("menu_chapter_characters"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showChapterCharacters()
-                end,
-            },
-            {
-                text = self.loc:t("menu_character_notes"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showCharacterNotes()
-                end,
-            },
-            {
-                text = self.loc:t("menu_timeline") .. (counts.timeline > 0 and " (" .. counts.timeline .. " " .. self.loc:t("events") .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showTimeline()
-                end,
-            },
-            { separator = true,},
-            {
-                text = self.loc:t("menu_historical_figures") .. (counts.historical_figures > 0 and " (" .. counts.historical_figures .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showHistoricalFigures()
-                end,
-            },
-            {
-                text = self.loc:t("menu_locations") .. (counts.locations > 0 and " (" .. counts.locations .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showLocations()
-                end,
-            },
-            {
-                text = self.loc:t("menu_author_info"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showAuthorInfo()
-                end,
-            },
-            {
-                text = self.loc:t("menu_summary"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showSummary()
-                end,
-            },
-            {
-                text = self.loc:t("menu_themes") .. (counts.themes > 0 and " (" .. counts.themes .. ")" or ""),
-                keep_menu_open = true,
-                callback = function()
-                    self:showThemes()
-                end,
-            },
-            { separator = true },
-            {
-                text = self.loc:t("menu_fetch_ai"),
-                keep_menu_open = true,
-                callback = function()
-                    self:fetchFromAI()
-                end,
-            },
-            {
-                text = self.loc:t("menu_ai_settings"),
-                keep_menu_open = true,
-                sub_item_table = {
-                    {
-                        text = self.loc:t("menu_gemini_key"), 
-                        keep_menu_open = true,
-                        callback = function()
-                            self:setGeminiAPIKey()
-                        end,
-                    },
-                    {
-                        text = self.loc:t("menu_gemini_model"), 
-                        keep_menu_open = true,
-                        callback = function()
-                            self:selectGeminiModel()
-                        end,
-                    },
-                    { separator = true },
-                    {
-                        text = self.loc:t("menu_chatgpt_key"), 
-                        keep_menu_open = true,
-                        callback = function()
-                            self:setChatGPTAPIKey()
-                        end,
-                    },
-                    { separator = true },
-                    {
-                        text = self.loc:t("menu_provider_select"), 
-                        keep_menu_open = true,
-                        callback = function()
-                            self:selectAIProvider()
-                        end,
-                    },
-                }
-            },
-            {separator = true,},
-            {
-                text = self.loc:t("menu_clear_cache"),
-                keep_menu_open = true,
-                callback = function()
-                    self:clearCache()
-                end,
-            },
-            {
-                text = self.loc:t("menu_xray_mode") .. " " .. (self.xray_mode_enabled and self.loc:t("xray_mode_active") or self.loc:t("xray_mode_inactive")),
-                keep_menu_open = true,
-                callback = function()
-                    self:toggleXRayMode()
-                end,
-            },
-            {
-                text = self.loc:t("menu_language"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showLanguageSelection()
-                end,
-            },
-            { separator = true },
-            {
-                text = self.loc:t("menu_about"),
-                keep_menu_open = true,
-                callback = function()
-                    self:showAbout()
-                end,
-            },
-        }
+        sub_item_table = self:getMenuItems(),
     }
-    
-    logger.info("XRayPlugin: Menu item 'xray' added successfully with Gemini Model option")
+    require("xray_menutab").add(menu_items, self:getMenuItems(), self.path)
 end
 
 function XRayPlugin:showLanguageSelection()
@@ -1926,23 +1939,17 @@ function XRayPlugin:showCharacterSearch()
 end
 
 function XRayPlugin:showFullXRayMenu()
-    local menu_items = {}
-    self:addToMainMenu(menu_items)
-    
-    if menu_items.xray and menu_items.xray.sub_item_table then
-        self.full_menu = Menu:new{
-            title = self.loc:t("menu_xray"),
-            item_table = menu_items.xray.sub_item_table,
-            is_borderless = true,
-            is_popout = false,
-            title_bar_fm_style = true,
-            width = Screen:getWidth(),
-            height = Screen:getHeight(),
-        }
-        UIManager:show(self.full_menu)
-    end
+    self.full_menu = Menu:new{
+        title = self.loc:t("menu_xray"),
+        item_table = self:getMenuItems(),
+        is_borderless = true,
+        is_popout = false,
+        title_bar_fm_style = true,
+        width = Screen:getWidth(),
+        height = Screen:getHeight(),
+    }
+    UIManager:show(self.full_menu)
 end
-
 
 function XRayPlugin:onShowXRayMenu()
     self:showQuickXRayMenu()

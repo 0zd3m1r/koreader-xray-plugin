@@ -293,12 +293,13 @@ function XRayPlugin:showSnippet(name, snippet)
 end
 
 function XRayPlugin:goToSnippet(snippet)
-    for _, key in ipairs{ "snippets_menu", "notes_menu", "characters_menu", "details_viewer" } do
+    for _, key in ipairs{ "snippets_menu", "notes_menu", "characters_menu", "details_viewer", "full_menu" } do
         if self[key] then
             UIManager:close(self[key])
             self[key] = nil
         end
     end
+    self.ui:handleEvent(Event:new("CloseReaderMenu"))
     if self.ui.link then self.ui.link:addCurrentLocationToStack() end -- so "Back" returns here
     if snippet.xpointer then
         self.ui:handleEvent(Event:new("GotoXPointer", snippet.xpointer, snippet.xpointer))
