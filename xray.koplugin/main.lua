@@ -659,43 +659,32 @@ function XRayPlugin:selectGeminiModel()
         self.ai_helper:init()
     end
 
-    local current_model = "gemini-2.5-flash"
+    local current_model = "gemini-3.5-flash-lite"
     if self.ai_helper.providers and self.ai_helper.providers.gemini then
-        current_model = self.ai_helper.providers.gemini.model or "gemini-2.5-flash"
+        current_model = self.ai_helper.providers.gemini.model or "gemini-3.5-flash-lite"
     end
 
     local ButtonDialog = require("ui/widget/buttondialog")
     local buttons = {
         {
             {
-                text = "Gemini 2.5 Flash" .. (current_model == "gemini-2.5-flash" and " ✓" or ""),
+                text = "Gemini 3.5 Flash-Lite" .. (current_model == "gemini-3.5-flash-lite" and " ✓" or ""),
                 callback = function()
-                    self.ai_helper:setGeminiModel("gemini-2.5-flash")
+                    self.ai_helper:setGeminiModel("gemini-3.5-flash-lite")
                     UIManager:close(self.dlg)
                     local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_flash_info"), timeout = 2})
+                    UIManager:show(InfoMessage:new{text = "Gemini 3.5 Flash-Lite ✓", timeout = 2})
                 end
             }
         },
         {
             {
-                text = "Gemini 2.5 Pro" .. (current_model == "gemini-2.5-pro" and " ✓" or ""),
+                text = "Gemini 3.8 Flash" .. (current_model == "gemini-3.8-flash" and " ✓" or ""),
                 callback = function()
-                    self.ai_helper:setGeminiModel("gemini-2.5-pro")
+                    self.ai_helper:setGeminiModel("gemini-3.8-flash")
                     UIManager:close(self.dlg)
                     local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_pro_info"), timeout = 2})
-                end
-            }
-        },
-        {
-            {
-                text = "Gemini 3 Pro Preview" .. (current_model == "gemini-3-pro-preview" and " ✓" or ""),
-                callback = function()
-                    self.ai_helper:setGeminiModel("gemini-3-pro-preview")
-                    UIManager:close(self.dlg)
-                    local InfoMessage = require("ui/widget/infomessage")
-                    UIManager:show(InfoMessage:new{text = self.loc:t("gemini_model_3_pro_info"), timeout = 2})
+                    UIManager:show(InfoMessage:new{text = "Gemini 3.8 Flash ✓", timeout = 2})
                 end
             }
         },
@@ -756,10 +745,7 @@ function XRayPlugin:askSpoilerPreference()
     local Menu = require("ui/widget/menu")
     local Screen = require("device").screen
     
-    -- Okuma yüzdesini hesapla
     local current_page = self.ui:getCurrentPage()
-    local total_pages = self.ui.document:getPageCount()
-    local reading_percent = math.floor((current_page / total_pages) * 100)
     
     local spoiler_menu = Menu:new{
         title = self.loc:t("spoiler_preference_title"),
@@ -767,12 +753,12 @@ function XRayPlugin:askSpoilerPreference()
             {
                 text = string.format(
                     self.loc:t("spoiler_free_option"),
-                    reading_percent
+                    current_page
                 ),
                 callback = function()
                     logger.info("XRayPlugin: User chose spoiler-free mode")
                     UIManager:close(spoiler_menu)
-                    self:continueWithFetch(reading_percent)
+                    self:continueWithFetch(current_page)
                 end,
             },
             {
@@ -780,7 +766,7 @@ function XRayPlugin:askSpoilerPreference()
                 callback = function()
                     logger.info("XRayPlugin: User chose full book mode")
                     UIManager:close(spoiler_menu)
-                    self:continueWithFetch(100)
+                    self:continueWithFetch(nil)
                 end,
             },
             {
@@ -806,8 +792,9 @@ function XRayPlugin:askSpoilerPreference()
     UIManager:show(spoiler_menu)
 end
 
-function XRayPlugin:continueWithFetch(reading_percent)
-    logger.info("XRayPlugin: Continuing with fetch process (reading_percent:", reading_percent, ")")
+-- last_page: last page the AI may know about, or nil for the full book
+function XRayPlugin:continueWithFetch(last_page)
+    logger.info("XRayPlugin: Continuing with fetch process (last page:", last_page or "full book", ")")
     
     -- 1. Cache Manager Başlat (Kontrol için gerekli)
     if not self.cache_manager then
@@ -854,8 +841,8 @@ function XRayPlugin:continueWithFetch(reading_percent)
     local provider_name = provider_config and provider_config.name or "AI"
     
     -- Spoiler durumunu hazırla
-    local spoiler_status = reading_percent < 100 and 
-        string.format(self.loc:t("spoiler_free_mode"), reading_percent) or 
+    local spoiler_status = last_page and 
+        string.format(self.loc:t("spoiler_free_mode"), last_page) or 
         self.loc:t("full_book_mode_active")
     
     -- 4. Bekleme Mesajı Göster
@@ -878,11 +865,18 @@ function XRayPlugin:continueWithFetch(reading_percent)
     
     -- 5. İşlemi Başlat
     UIManager:scheduleIn(1.0, function()
-        -- Seçili provider'ı kullan (reading_percent context olarak gönderiliyor)
-        local context = {
-            reading_percent = reading_percent,
-            spoiler_free = reading_percent < 100
-        }
+        local context = { spoiler_free = last_page ~= nil }
+        if last_page then
+            context.book_text = require("xray_pagetext"):getTextUpToPage(self.ui, last_page)
+            if not context.book_text then
+                -- Never fall back to guessing: that could reveal spoilers
+                UIManager:close(wait_msg)
+                UIManager:show(InfoMessage:new{
+                    text = self.loc:t("spoiler_text_failed"),
+                })
+                return
+            end
+        end
         
         local book_data, error_code, error_msg = self.ai_helper:getBookData(title, author, selected_provider, context)
         

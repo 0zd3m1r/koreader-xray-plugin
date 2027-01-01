@@ -205,7 +205,7 @@ return {
     default_provider = "gemini",  -- or "chatgpt"
     
     -- Gemini Model Selection
-    gemini_model = "gemini-2.5-flash",  -- or "gemini-2.5-pro"
+    gemini_model = "gemini-3.5-flash-lite",  -- or "gemini-3.8-flash"
     
     -- Settings
     settings = {
@@ -231,6 +231,7 @@ return {
     ├── aihelper.lua
     ├── cachemanager.lua
     ├── chapteranalyzer.lua
+    ├── xray_pagetext.lua
     ├── characternotes.lua
     └── config.lua (optional)
 ```
@@ -357,6 +358,7 @@ localization.lua   → Multi-language support
 aihelper.lua       → AI integration (Gemini/ChatGPT)
 cachemanager.lua   → Cache storage and retrieval
 chapteranalyzer.lua → Chapter text analysis
+xray_pagetext.lua  → Spoiler-free text up to the current page
 characternotes.lua → Personal notes management
 ```
 
@@ -364,8 +366,8 @@ characternotes.lua → Personal notes management
 
 | Model | Cost | Speed | Quality | Token Limit |
 |-------|------|-------|---------|-------------|
-| Gemini 2.5 Flash | FREE | Fast | Good | 8K |
-| Gemini 2.5 Pro | FREE | Medium | Excellent | 8K |
+| Gemini 3.5 Flash-Lite | Free tier | Fast | Good | 16K |
+| Gemini 3.8 Flash | Free tier | Medium | Excellent | 16K |
 | GPT-3.5 Turbo | Paid | Fast | Good | 4K |
 
 ### Cache Format
@@ -401,7 +403,10 @@ A: Yes! After initial fetch, everything is cached locally.
 A: Yes, but cache is per-device. Fetch once per device.
 
 **Q: Will it give spoilers?**
-A: No! AI is explicitly instructed to avoid spoilers.
+A: Spoiler-free mode sends the AI only the book text up to your current page and tells it to use nothing else. People, places and events that are not in that text are removed from the answer. Descriptions still depend on the AI following its instructions. Full mode covers the whole book and does contain spoilers.
+
+**Q: Is my book's text sent to the AI?**
+A: In spoiler-free mode, yes: the text up to your current page goes to the provider you selected. Full mode sends only the title and author.
 
 **Q: What if the book is not recognized?**
 A: AI will try its best. You can also manually edit cache files.

@@ -564,7 +564,7 @@ msgid "error_429"
 msgstr "¡Demasiadas solicitudes!\n\nHa alcanzado el límite de uso de la API.\n\nPor favor, espere unos minutos y vuelva a intentarlo."
 
 msgid "error_404"
-msgstr "¡Modelo no encontrado!\n\nEl modelo seleccionado no existe.\n\nCambie el modelo en config.lua:\ngemini_model = 'gemini-2.5-flash'"
+msgstr "¡Modelo no encontrado!\n\nEl modelo seleccionado no existe.\n\nCambie el modelo en config.lua:\ngemini_model = 'gemini-3.5-flash-lite'"
 
 msgid "error_400"
 msgstr "¡Solicitud incorrecta!\n\nVerifique su clave API o la configuración del modelo."
@@ -635,14 +635,17 @@ msgstr "Contenido filtrado."
 msgid "spoiler_preference_title"
 msgstr "Preferencia de spoilers"
 
+msgid "spoiler_text_failed"
+msgstr "No se pudo leer suficiente texto del libro hasta esta página, así que no se envió nada.\n\nOcurre en las primeras páginas y con PDF escaneados."
+
 msgid "spoiler_free_option"
-msgstr "🔒 Modo sin spoilers (hasta %%%d del libro)"
+msgstr "🔒 Modo sin spoilers (hasta la página %d)"
 
 msgid "full_book_option"
 msgstr "📖 Libro completo (todo el contenido)"
 
 msgid "spoiler_free_mode"
-msgstr "🔒 Modo sin spoilers: %%%d"
+msgstr "🔒 Modo sin spoilers: hasta la página %d"
 
 msgid "full_book_mode_active"
 msgstr "📖 Modo libro completo"

@@ -4,6 +4,7 @@ local https = require("ssl.https")
 local ltn12 = require("ltn12")
 local json = require("json")
 local logger = require("logger")
+local PageText = require("xray_pagetext")
 
 local AIHelper = {}
 
@@ -13,7 +14,7 @@ AIHelper.providers = {
         name = "Google Gemini",
         enabled = true,
         api_key = nil,
-        model = "gemini-2.5-flash", -- Default model
+        model = "gemini-3.5-flash-lite", -- Default model
     },
     chatgpt = {
         name = "ChatGPT",
@@ -22,6 +23,13 @@ AIHelper.providers = {
         endpoint = "https://api.openai.com/v1/chat/completions",
         model = "gpt-4o-mini", -- Varsayılan model (uygun maliyet/performans)
     }
+}
+
+-- Retired Gemini models: ignored in config.lua and in a saved choice, so the default is used
+AIHelper.retired_gemini_models = {
+    ["gemini-2.5-flash"] = true,
+    ["gemini-2.5-pro"] = true,
+    ["gemini-3-pro-preview"] = true,
 }
 
 AIHelper.model_override = nil
@@ -106,7 +114,7 @@ function AIHelper:loadConfig()
     local success, config = pcall(require, "config")
     if success and config then
         if config.gemini_api_key then self.providers.gemini.api_key = config.gemini_api_key end
-        if config.gemini_model then self.providers.gemini.model = config.gemini_model end
+        if config.gemini_model and not self.retired_gemini_models[config.gemini_model] then self.providers.gemini.model = config.gemini_model end
         if config.chatgpt_api_key then self.providers.chatgpt.api_key = config.chatgpt_api_key end
         if config.chatgpt_model then self.providers.chatgpt.model = config.chatgpt_model end
         if config.default_provider then self.default_provider = config.default_provider end
@@ -124,7 +132,7 @@ function AIHelper:loadModelFromFile()
     if file then
         local model = file:read("*a"):match("^%s*(.-)%s*$")
         file:close()
-        if model and #model > 0 then
+        if model and #model > 0 and not self.retired_gemini_models[model] then
             self.providers.gemini.model = model
         end
     end
@@ -207,20 +215,31 @@ function AIHelper:getBookData(title, author, provider_name, context)
         return nil, "error_no_api_key"
     end
     
+    if context and context.book_text then
+        context.book_text = PageText:limit(context.book_text, PageText.MAX_BYTES[provider] or 300000)
+    end
+
     -- Context ile prompt oluştur
     local prompt = self:createPrompt(title, author, context)
     
     logger.info("AIHelper: Using provider:", provider, "Model:", provider_config.model)
     if context and context.spoiler_free then
-        logger.info("AIHelper: Spoiler-free mode active, reading:", context.reading_percent, "%")
+        logger.info("AIHelper: Spoiler-free mode active, text bytes:", context.book_text and #context.book_text)
     end
     
+    local data, error_code, error_msg
     if provider == "gemini" then
-        return self:callGemini(prompt, provider_config)
+        data, error_code, error_msg = self:callGemini(prompt, provider_config)
     elseif provider == "chatgpt" then
-        return self:callChatGPT(prompt, provider_config)
+        data, error_code, error_msg = self:callChatGPT(prompt, provider_config)
+    else
+        return nil, "error_unknown_provider"
     end
-    return nil, "error_unknown_provider"
+
+    if data and context and context.book_text then
+        data = PageText:filter(data, context.book_text)
+    end
+    return data, error_code, error_msg
 end
 
 -- Check network
@@ -261,6 +280,9 @@ function AIHelper:createPrompt(title, author, context)
     -- Context varsa ve spoiler_free modundaysa özel prompt kullan
     if context and context.spoiler_free then
         local template = self.prompts.spoiler_free or self.prompts.main
+        if context.book_text then
+            return PageText:buildPrompt(title, author or "", context.book_text, self.current_language, template)
+        end
         -- Artık sadece 3 parametre: title, author, percent
         return string.format(template, title, author or "Bilinmiyor", context.reading_percent)
     else
@@ -283,7 +305,7 @@ function AIHelper:callGemini(prompt, config)
         return nil, "error_no_network", "İnternet bağlantısı yok"
     end
     
-    local model = config.model or "gemini-2.5-flash"
+    local model = config.model or "gemini-3.5-flash-lite"
     local url = "https://generativelanguage.googleapis.com/v1beta/models/" .. model .. ":generateContent?key=" .. config.api_key
     
     -- GÜVENLİK FİLTRELERİNİ KAPAT (Dostoyevski vb. için şart)
@@ -298,10 +320,7 @@ function AIHelper:callGemini(prompt, config)
         contents = {{ parts = {{ text = prompt }} }},
         safetySettings = safety_settings,
         generationConfig = {
-            temperature = 0.4,
-            topK = 40,
-            topP = 0.95,
-            maxOutputTokens = 8192,
+            maxOutputTokens = 16384,
             responseMimeType = "application/json" -- JSON Modu
         }
     })
@@ -347,7 +366,11 @@ function AIHelper:callGemini(prompt, config)
                 end
 
                 if candidate.content and candidate.content.parts and candidate.content.parts[1] then
-                    return self:parseAIResponse(candidate.content.parts[1].text)
+                    local parsed = self:parseAIResponse(candidate.content.parts[1].text)
+                    if parsed then return parsed end
+                    -- The model sometimes returns broken JSON: try again once
+                    logger.warn("AIHelper: Invalid JSON in response, finish reason:", candidate.finishReason)
+                    if attempt > max_retries then return nil, "error_json_parse" end
                 else
                     logger.warn("AIHelper: No text in response")
                     return nil, "error_api", "API boş yanıt döndürdü."
